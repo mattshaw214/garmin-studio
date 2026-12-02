@@ -1,0 +1,1610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Garmin 5-Year RHR &amp; HRV Explorer</title>
+  <script src="/static/echarts.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #111827;
+      --panel-2: #161f31;
+      --border: #233047;
+      --text: #e5edf8;
+      --muted: #8ea0bc;
+      --rhr: #fb7185;
+      --rhr-7d: #fda4af;
+      --rhr-30d: #f59e0b;
+      --hr-intraday: #f43f5e;
+      --hrv: #34d399;
+      --hrv-7d: #6ee7b7;
+      --hrv-30d: #38bdf8;
+      --hrv-intraday: #10b981;
+      --accent: #60a5fa;
+      --warn: #fbbf24;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      max-width: 1680px;
+      margin: 0 auto;
+      padding: 14px 18px 18px;
+      gap: 10px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-tabs {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .nav-tab {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 7px;
+      transition: all 0.14s ease;
+    }
+
+    .nav-tab:hover {
+      color: var(--text);
+      background: var(--panel-2);
+    }
+
+    .nav-tab.active {
+      background: #1e3a8a;
+      color: #ffffff;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--muted);
+    }
+
+    .badge.intraday {
+      border-color: rgba(52, 211, 153, 0.45);
+      background: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+    }
+
+    .badge.loading {
+      border-color: rgba(96, 165, 250, 0.5);
+      background: rgba(59, 130, 246, 0.16);
+      color: #93c5fd;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .badge.loading .dot {
+      animation: pulse 1s infinite ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.75); }
+    }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .preset-group {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 5px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      color: var(--text);
+      background: var(--panel-2);
+    }
+
+    .btn.active {
+      background: #1d4ed8;
+      color: #ffffff;
+      border-color: #3b82f6;
+    }
+
+    .btn-outline {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--accent);
+    }
+
+    .btn-outline.active-tool {
+      background: rgba(59, 130, 246, 0.22);
+      border-color: #60a5fa;
+      color: #bfdbfe;
+    }
+
+    .date-jump {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .date-jump input[type="date"] {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 12px;
+      font-family: inherit;
+      outline: none;
+      color-scheme: dark;
+    }
+
+    /* KPI Strip */
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(180px, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 1020px) {
+      .kpis { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 560px) {
+      .kpis { grid-template-columns: 1fr; }
+    }
+
+    .kpi-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .kpi-main {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-value {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-unit {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .kpi-delta {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      color: var(--muted);
+    }
+
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Layer Toggles */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 12px;
+    }
+
+    .toggles {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .toggle-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-item input {
+      accent-color: #3b82f6;
+      cursor: pointer;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 11.5px;
+    }
+
+    /* Charts */
+    .charts-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+      min-height: 620px;
+    }
+
+    .chart-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px 6px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .chart-card.top {
+      flex: 1;
+      min-height: 300px;
+    }
+
+    .chart-card.bottom {
+      flex: 1.15;
+      min-height: 340px;
+    }
+
+    .chart-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 6px 4px;
+    }
+
+    .chart-title {
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chart-meta {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chart-canvas {
+      width: 100%;
+      flex: 1;
+      min-height: 255px;
+    }
+
+    .chart-card.bottom .chart-canvas {
+      min-height: 295px;
+    }
+
+    .error-banner {
+      display: none;
+      padding: 10px 14px;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      border-radius: 8px;
+      color: #fca5a5;
+      font-size: 12.5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div id="errorBanner" class="error-banner"></div>
+
+    <header class="header">
+      <div class="title-group">
+        <div class="title">
+          <span>Garmin Studio</span>
+        </div>
+        <nav class="nav-tabs" aria-label="Primary pages">
+          <a class="nav-tab active" href="/">RHR &amp; HRV</a>
+          <a class="nav-tab" href="/sleep">Sleep Studio</a>
+          <a class="nav-tab" href="/activities">Activities Lab</a>
+        </nav>
+        <span id="resBadge" class="badge">
+          <span class="dot"></span>
+          <span id="resBadgeText">Loading…</span>
+        </span>
+        <span id="dbBadge" class="badge" title="Local SQLite backup (data/garmin.db)">
+          <span class="dot"></span>
+          <span id="dbBadgeText">SQLite…</span>
+        </span>
+      </div>
+
+      <div class="controls">
+        <div class="preset-group" id="presetGroup">
+          <button class="btn active" data-range="all">5Y</button>
+          <button class="btn" data-range="730">2Y</button>
+          <button class="btn" data-range="365">1Y</button>
+          <button class="btn" data-range="180">6M</button>
+          <button class="btn" data-range="90">3M</button>
+          <button class="btn" data-range="30">1M</button>
+          <button class="btn" data-range="14">14D</button>
+          <button class="btn" data-range="7" title="Auto-loads 2-min HR & 5-min HRV">7D</button>
+          <button class="btn" data-range="2" title="48 hours at 2-min HR & 5-min HRV">48H</button>
+          <button class="btn" data-range="1" title="24 hours at 2-min HR & 5-min HRV">24H</button>
+        </div>
+
+        <label class="date-jump" title="Jump straight to a day at max granularity">
+          <span>Day:</span>
+          <input type="date" id="jumpDate" />
+        </label>
+
+        <button id="boxZoomBtn" class="btn btn-outline" title="Drag across either chart to zoom into that exact range">
+          Box Zoom: Off
+        </button>
+        <button id="syncBtn" class="btn btn-outline" title="Pull only new/recent data from Garmin and save to local SQLite">
+          Sync New
+        </button>
+        <button id="resetBtn" class="btn btn-outline">Reset</button>
+      </div>
+    </header>
+
+    <section class="kpis">
+      <div class="kpi-card">
+        <div class="kpi-label">
+          <span>Resting Heart Rate</span>
+          <span id="kpiRhrCount" style="font-weight:500;">—</span>
+        </div>
+        <div class="kpi-main">
+          <span class="kpi-value" id="kpiRhrMean" style="color:var(--rhr);">—</span>
+          <span class="kpi-unit">bpm avg</span>
+          <span class="kpi-delta" id="kpiRhrDelta"></span>
+        </div>
+        <div class="kpi-sub" id="kpiRhrRange">—</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">
+          <span>HRV Overnight Avg</span>
+          <span id="kpiHrvCount" style="font-weight:500;">—</span>
+        </div>
+        <div class="kpi-main">
+          <span class="kpi-value" id="kpiHrvMean" style="color:var(--hrv);">—</span>
+          <span class="kpi-unit">ms avg</span>
+          <span class="kpi-delta" id="kpiHrvDelta"></span>
+        </div>
+        <div class="kpi-sub" id="kpiHrvRange">—</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">
+          <span>HRV Status (Window)</span>
+          <span id="kpiHrvBaseline" style="font-weight:500;">—</span>
+        </div>
+        <div class="kpi-main">
+          <span class="kpi-value" id="kpiBalancedPct" style="color:#6ee7b7;">—</span>
+          <span class="kpi-unit">balanced</span>
+        </div>
+        <div class="kpi-sub" id="kpiStatusBreakdown">—</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">
+          <span>Visible Window</span>
+          <span id="kpiSpan" style="font-weight:500;">—</span>
+        </div>
+        <div class="kpi-main">
+          <span class="kpi-value" id="kpiWindowText" style="font-size:15px;line-height:1.3;color:var(--text);">—</span>
+        </div>
+        <div class="kpi-sub" id="kpiIntradayStatus">Zoom to ≤ 7 days for 2-min HR &amp; 5-min HRV</div>
+      </div>
+    </section>
+
+    <section class="toolbar">
+      <div class="toggles">
+        <label class="toggle-item">
+          <input type="checkbox" id="togDailyRaw" checked />
+          <span class="swatch" style="background:var(--rhr);"></span>
+          <span>Daily Points</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="tog7d" checked />
+          <span class="swatch" style="background:var(--rhr-7d);"></span>
+          <span>7d Avg</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="tog30d" checked />
+          <span class="swatch" style="background:var(--rhr-30d);"></span>
+          <span>30d Avg</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="togHrMinMax" />
+          <span class="swatch" style="background:#94a3b8;"></span>
+          <span>Daily Min/Max HR</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="togBaseline" checked />
+          <span class="swatch" style="background:rgba(52,211,153,0.5);height:8px;"></span>
+          <span>HRV Baseline Band</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="togHrvHigh" />
+          <span class="swatch" style="background:#a78bfa;"></span>
+          <span>HRV 5-Min High</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="togAutoIntraday" checked />
+          <span class="swatch" style="background:#38bdf8;"></span>
+          <span>Auto Max-Granularity (≤ 7d)</span>
+        </label>
+      </div>
+      <div class="hint">
+        Scroll/pinch to zoom · Drag to pan · Click any day to zoom to 2-min HR &amp; 5-min HRV
+      </div>
+    </section>
+
+    <main class="charts-wrap">
+      <div class="chart-card top">
+        <div class="chart-head">
+          <div class="chart-title">
+            <span style="color:var(--rhr);">●</span>
+            <span>Heart Rate &amp; Resting Heart Rate (bpm)</span>
+          </div>
+          <div class="chart-meta" id="rhrChartMeta">Daily resting heart rate</div>
+        </div>
+        <div id="rhrChart" class="chart-canvas"></div>
+      </div>
+
+      <div class="chart-card bottom">
+        <div class="chart-head">
+          <div class="chart-title">
+            <span style="color:var(--hrv);">●</span>
+            <span>Heart Rate Variability — HRV (ms)</span>
+          </div>
+          <div class="chart-meta" id="hrvChartMeta">Nightly HRV summary &amp; Garmin balanced baseline</div>
+        </div>
+        <div id="hrvChart" class="chart-canvas"></div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const INTRADAY_THRESHOLD_DAYS = 7.5;
+    const DAY_MS = 86400000;
+
+    let rawData = null;
+    let dayRows = [];
+    let minTs = 0;
+    let maxTs = 0;
+    let currentStartTs = 0;
+    let currentEndTs = 0;
+
+    let rhrChart = null;
+    let hrvChart = null;
+    let isSyncing = false;
+    let boxZoomOn = false;
+
+    // Intraday state & cache
+    let intradayActive = false;
+    let intradayHrSeries = [];
+    let intradayHrvSeries = [];
+    let intradayMeta = {};
+    let intradayFetchTimer = null;
+    let intradayFetchSeq = 0;
+    const intradayRangeCache = new Map();
+
+    // Daily precomputed series
+    let dailySeries = {};
+
+    function parseLocalDateNoon(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(y, m - 1, d, 12, 0, 0, 0).getTime();
+    }
+
+    function parseLocalDateMorning(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(y, m - 1, d, 6, 0, 0, 0).getTime();
+    }
+
+    function parseLocalDateStart(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(y, m - 1, d, 0, 0, 0, 0).getTime();
+    }
+
+    function formatIsoLocalDate(ms) {
+      const d = new Date(ms);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatDateTimeShort(ms, includeTime) {
+      const d = new Date(ms);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      if (!includeTime) return `${y}-${m}-${day}`;
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      return `${y}-${m}-${day} ${hh}:${mm}`;
+    }
+
+    function insertGaps(points, maxGapMs) {
+      if (!points || points.length === 0) return [];
+      const out = [];
+      for (let i = 0; i < points.length; i++) {
+        if (i > 0 && points[i][0] - points[i - 1][0] > maxGapMs) {
+          out.push([points[i - 1][0] + 1000, null]);
+        }
+        out.push(points[i]);
+      }
+      return out;
+    }
+
+    function setBadge(mode, text) {
+      const badge = document.getElementById('resBadge');
+      const label = document.getElementById('resBadgeText');
+      badge.className = 'badge' + (mode ? ' ' + mode : '');
+      label.textContent = text;
+    }
+
+    function setDbBadge(mode, text, title) {
+      const badge = document.getElementById('dbBadge');
+      const label = document.getElementById('dbBadgeText');
+      badge.className = 'badge' + (mode ? ' ' + mode : '');
+      label.textContent = text;
+      if (title) badge.title = title;
+    }
+
+    function updateDbBadgeFromStats(stats) {
+      if (!stats) return;
+      const mb = (stats.dbSizeBytes / (1024 * 1024)).toFixed(2);
+      const syncTime = stats.lastSyncAt
+        ? formatDateTimeShort(new Date(stats.lastSyncAt).getTime(), true)
+        : 'never';
+      setDbBadge(
+        'intraday',
+        `SQLite · ${mb} MB`,
+        `Backed up in data/garmin.db (${stats.rhrDays} RHR days, ${stats.hrvNights} HRV nights, ${stats.intradayDays} intraday days, ${stats.intradayHrPoints.toLocaleString()} HR pts, ${stats.intradayHrvPoints.toLocaleString()} HRV pts). Last sync: ${syncTime}`
+      );
+    }
+
+    async function loadSummaryFromDb(preserveCurrentZoom = false) {
+      const res = await fetch('/api/summary');
+      if (!res.ok) throw new Error(`Failed to load /api/summary (HTTP ${res.status})`);
+      rawData = await res.json();
+      dayRows = rawData.days || [];
+      if (!dayRows.length) throw new Error('No Garmin daily records found in SQLite.');
+
+      const prevMax = maxTs;
+      dailySeries = buildDailySeries(dayRows);
+      minTs = parseLocalDateStart(dayRows[0].date);
+      maxTs = parseLocalDateStart(dayRows[dayRows.length - 1].date) + DAY_MS;
+
+      if (!preserveCurrentZoom) {
+        currentStartTs = minTs;
+        currentEndTs = maxTs;
+      } else if (prevMax && currentEndTs >= prevMax - DAY_MS * 0.5) {
+        // Keep pinned to latest date if user was viewing up to the right edge
+        const span = currentEndTs - currentStartTs;
+        currentEndTs = maxTs;
+        currentStartTs = Math.max(minTs, maxTs - span);
+      }
+
+      const jumpInput = document.getElementById('jumpDate');
+      jumpInput.min = dayRows[0].date;
+      jumpInput.max = dayRows[dayRows.length - 1].date;
+      if (!preserveCurrentZoom) jumpInput.value = dayRows[dayRows.length - 1].date;
+
+      updateDbBadgeFromStats(rawData.dbStats);
+      if (!intradayActive) {
+        setBadge('', `Daily · ${rawData.summary.rhrCount.toLocaleString()} RHR / ${rawData.summary.hrvCount.toLocaleString()} HRV`);
+      }
+    }
+
+    async function runIncrementalSync(force = false) {
+      const syncBtn = document.getElementById('syncBtn');
+      syncBtn.disabled = true;
+      syncBtn.textContent = 'Syncing…';
+      setDbBadge('loading', 'Syncing new data…');
+
+      try {
+        const res = await fetch(`/api/sync?force=${force ? '1' : '0'}`, { method: 'POST' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const result = await res.json();
+        if (result.error) throw new Error(result.error);
+
+        if (result.dbStats) updateDbBadgeFromStats(result.dbStats);
+
+        if (!result.skipped) {
+          intradayRangeCache.clear();
+          await loadSummaryFromDb(true);
+          renderCharts(true);
+          if (intradayActive) {
+            await maybeLoadIntraday(currentStartTs, currentEndTs);
+          }
+        }
+      } catch (err) {
+        console.error('Incremental sync failed:', err);
+        setDbBadge('', 'SQLite (offline)');
+      } finally {
+        syncBtn.disabled = false;
+        syncBtn.textContent = 'Sync New';
+      }
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('errorBanner');
+      if (!msg) {
+        el.style.display = 'none';
+        el.textContent = '';
+      } else {
+        el.style.display = 'block';
+        el.textContent = msg;
+      }
+    }
+
+    function buildDailySeries(days) {
+      const rhr = [];
+      const rhr7d = [];
+      const rhr30d = [];
+      const hrMin = [];
+      const hrMax = [];
+      const hrBand = [];
+
+      const hrv = [];
+      const hrv7d = [];
+      const hrv30d = [];
+      const hrvHigh = [];
+      const hrvBand = [];
+
+      for (const row of days) {
+        const tsNoon = parseLocalDateNoon(row.date);
+        const tsMorn = parseLocalDateMorning(row.date);
+        row._ts = tsNoon;
+        row._tsMorn = tsMorn;
+
+        rhr.push([tsNoon, row.rhr, row]);
+        rhr7d.push([tsNoon, row.rhr7d]);
+        rhr30d.push([tsNoon, row.rhr30d]);
+        hrMin.push([tsNoon, row.minHr]);
+        hrMax.push([tsNoon, row.maxHr]);
+        if (row.minHr != null && row.maxHr != null) {
+          hrBand.push([tsNoon, row.minHr, row.maxHr]);
+        } else {
+          hrBand.push([tsNoon, null, null]);
+        }
+
+        hrv.push([tsMorn, row.hrvAvg, row]);
+        hrv7d.push([tsMorn, row.hrvWeekly != null ? row.hrvWeekly : row.hrv7d]);
+        hrv30d.push([tsMorn, row.hrv30d]);
+        hrvHigh.push([tsMorn, row.hrv5MinHigh]);
+        if (row.hrvBaseBalLow != null && row.hrvBaseBalHigh != null) {
+          hrvBand.push([tsMorn, row.hrvBaseBalLow, row.hrvBaseBalHigh]);
+        } else {
+          hrvBand.push([tsMorn, null, null]);
+        }
+      }
+
+      return { rhr, rhr7d, rhr30d, hrMin, hrMax, hrBand, hrv, hrv7d, hrv30d, hrvHigh, hrvBand };
+    }
+
+    function makeBandRenderItem(sourceArray, fillColor) {
+      return function (params, api) {
+        const idx = params.dataIndex;
+        if (idx === 0) return null;
+        const prev = sourceArray[idx - 1];
+        const curr = sourceArray[idx];
+        if (!prev || !curr) return null;
+        if (prev[1] == null || prev[2] == null || curr[1] == null || curr[2] == null) return null;
+        if (curr[0] - prev[0] > 3 * DAY_MS) return null;
+        const p1 = api.coord([prev[0], prev[2]]);
+        const p2 = api.coord([curr[0], curr[2]]);
+        const p3 = api.coord([curr[0], curr[1]]);
+        const p4 = api.coord([prev[0], prev[1]]);
+        return {
+          type: 'polygon',
+          shape: { points: [p1, p2, p3, p4] },
+          style: {
+            fill: fillColor,
+            stroke: 'none',
+          },
+          silent: true,
+        };
+      };
+    }
+
+    function getToggles() {
+      return {
+        dailyRaw: document.getElementById('togDailyRaw').checked,
+        avg7d: document.getElementById('tog7d').checked,
+        avg30d: document.getElementById('tog30d').checked,
+        hrMinMax: document.getElementById('togHrMinMax').checked,
+        baseline: document.getElementById('togBaseline').checked,
+        hrvHigh: document.getElementById('togHrvHigh').checked,
+        autoIntraday: document.getElementById('togAutoIntraday').checked,
+      };
+    }
+
+    function statusBadgeHtml(status) {
+      if (!status) return '';
+      const map = {
+        BALANCED: '#34d399',
+        UNBALANCED: '#fbbf24',
+        LOW: '#f97316',
+        POOR: '#f43f5e',
+      };
+      const color = map[status] || '#94a3b8';
+      return `<span style="display:inline-block;padding:1px 6px;border-radius:4px;background:${color}22;color:${color};font-weight:700;font-size:10px;margin-left:6px;">${status}</span>`;
+    }
+
+    function buildRhrOption(startTs, endTs) {
+      const t = getToggles();
+      const spanDays = (endTs - startTs) / DAY_MS;
+      const showSymbols = spanDays <= 45;
+      const hasIntraday = intradayActive && intradayHrSeries.length > 0;
+
+      const series = [];
+
+      if (t.hrMinMax && !hasIntraday) {
+        series.push({
+          name: 'Daily Min–Max HR',
+          type: 'custom',
+          clip: true,
+          renderItem: makeBandRenderItem(dailySeries.hrBand, 'rgba(148, 163, 184, 0.16)'),
+          data: dailySeries.hrBand,
+          silent: true,
+          z: 1,
+        });
+      }
+
+      if (hasIntraday) {
+        series.push({
+          name: '2-Min Heart Rate',
+          type: 'line',
+          data: intradayHrSeries,
+          showSymbol: false,
+          connectNulls: false,
+          sampling: 'lttb',
+          lineStyle: { color: '#f43f5e', width: spanDays <= 2 ? 1.8 : 1.3 },
+          areaStyle: {
+            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+              { offset: 0, color: 'rgba(244, 63, 94, 0.22)' },
+              { offset: 1, color: 'rgba(244, 63, 94, 0.01)' },
+            ]),
+          },
+          itemStyle: { color: '#f43f5e' },
+          z: 3,
+        });
+      }
+
+      if (t.dailyRaw || hasIntraday) {
+        series.push({
+          name: 'Daily RHR',
+          type: 'line',
+          data: dailySeries.rhr,
+          showSymbol: showSymbols || hasIntraday,
+          symbolSize: hasIntraday ? 7 : spanDays <= 14 ? 5 : 4,
+          connectNulls: false,
+          lineStyle: {
+            color: hasIntraday ? '#fbbf24' : 'rgba(251, 113, 133, 0.55)',
+            width: hasIntraday ? 2 : spanDays <= 90 ? 1.6 : 1,
+            type: hasIntraday ? 'dashed' : 'solid',
+          },
+          itemStyle: { color: hasIntraday ? '#fbbf24' : '#fb7185' },
+          z: 5,
+        });
+      }
+
+      if (t.avg7d && !hasIntraday) {
+        series.push({
+          name: 'RHR 7d Avg',
+          type: 'line',
+          data: dailySeries.rhr7d,
+          showSymbol: false,
+          smooth: 0.2,
+          lineStyle: { color: '#fb7185', width: 2 },
+          itemStyle: { color: '#fb7185' },
+          z: 6,
+        });
+      }
+
+      if (t.avg30d && !hasIntraday) {
+        series.push({
+          name: 'RHR 30d Avg',
+          type: 'line',
+          data: dailySeries.rhr30d,
+          showSymbol: false,
+          smooth: 0.25,
+          lineStyle: { color: '#f59e0b', width: 2 },
+          itemStyle: { color: '#f59e0b' },
+          z: 7,
+        });
+      }
+
+      return {
+        animation: false,
+        backgroundColor: 'transparent',
+        grid: { left: 52, right: 20, top: 14, bottom: 26 },
+        tooltip: {
+          trigger: 'axis',
+          backgroundColor: 'rgba(15, 23, 42, 0.96)',
+          borderColor: '#334155',
+          textStyle: { color: '#e2e8f0', fontSize: 12 },
+          axisPointer: { type: 'cross', lineStyle: { color: '#64748b' }, label: { backgroundColor: '#1e293b' } },
+          formatter: (params) => {
+            if (!params || !params.length) return '';
+            const ts = params[0].value[0];
+            const includeTime = hasIntraday || spanDays <= 7;
+            let html = `<div style="font-weight:700;margin-bottom:4px;">${formatDateTimeShort(ts, includeTime)}</div>`;
+            let dayRow = null;
+            for (const p of params) {
+              if (p.seriesName === 'Daily Min–Max HR') continue;
+              const val = Array.isArray(p.value) ? p.value[1] : p.value;
+              if (val == null) continue;
+              if (Array.isArray(p.value) && p.value[2]) dayRow = p.value[2];
+              html += `<div style="display:flex;justify-content:space-between;gap:14px;">
+                <span>${p.marker}${p.seriesName}</span>
+                <strong style="font-variant-numeric:tabular-nums;">${val} bpm</strong>
+              </div>`;
+            }
+            if (dayRow && dayRow.minHr != null && dayRow.maxHr != null) {
+              html += `<div style="color:#94a3b8;font-size:11px;margin-top:4px;border-top:1px solid #1e293b;padding-top:3px;">
+                Day HR Range: ${dayRow.minHr} – ${dayRow.maxHr} bpm
+              </div>`;
+            }
+            return html;
+          },
+        },
+        xAxis: {
+          type: 'time',
+          min: minTs,
+          max: maxTs,
+          axisLine: { lineStyle: { color: '#334155' } },
+          axisLabel: { color: '#94a3b8', fontSize: 11 },
+          splitLine: { show: true, lineStyle: { color: 'rgba(51, 65, 85, 0.35)' } },
+        },
+        yAxis: {
+          type: 'value',
+          scale: true,
+          axisLine: { show: false },
+          axisLabel: { color: '#94a3b8', fontSize: 11, formatter: '{value}' },
+          splitLine: { lineStyle: { color: 'rgba(51, 65, 85, 0.45)' } },
+        },
+        toolbox: {
+          show: true,
+          right: 16,
+          top: -4,
+          feature: {
+            dataZoom: { yAxisIndex: 'none', title: { zoom: 'Box Zoom', back: 'Undo Zoom' } },
+          },
+          iconStyle: { borderColor: '#64748b' },
+          emphasis: { iconStyle: { borderColor: '#e2e8f0' } },
+        },
+        dataZoom: [
+          {
+            type: 'inside',
+            xAxisIndex: 0,
+            startValue: startTs,
+            endValue: endTs,
+            minValueSpan: 3600 * 1000 * 2, // down to 2 hours!
+            filterMode: 'weakFilter',
+            zoomOnMouseWheel: true,
+            moveOnMouseMove: !boxZoomOn,
+            moveOnMouseWheel: false,
+          },
+        ],
+        series,
+      };
+    }
+
+    function buildHrvOption(startTs, endTs) {
+      const t = getToggles();
+      const spanDays = (endTs - startTs) / DAY_MS;
+      const showSymbols = spanDays <= 45;
+      const hasIntraday = intradayActive && intradayHrvSeries.length > 0;
+
+      const series = [];
+
+      if (t.baseline) {
+        series.push({
+          name: 'Balanced Baseline',
+          type: 'custom',
+          clip: true,
+          renderItem: makeBandRenderItem(dailySeries.hrvBand, 'rgba(52, 211, 153, 0.14)'),
+          data: dailySeries.hrvBand,
+          silent: true,
+          z: 1,
+        });
+      }
+
+      if (hasIntraday) {
+        series.push({
+          name: '5-Min Overnight HRV',
+          type: 'line',
+          data: intradayHrvSeries,
+          showSymbol: spanDays <= 2.5,
+          symbolSize: 4,
+          connectNulls: false,
+          lineStyle: { color: '#10b981', width: 2 },
+          areaStyle: {
+            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+              { offset: 0, color: 'rgba(16, 185, 129, 0.25)' },
+              { offset: 1, color: 'rgba(16, 185, 129, 0.02)' },
+            ]),
+          },
+          itemStyle: { color: '#34d399' },
+          z: 4,
+        });
+      }
+
+      if (t.hrvHigh && !hasIntraday) {
+        series.push({
+          name: '5-Min High',
+          type: 'line',
+          data: dailySeries.hrvHigh,
+          showSymbol: showSymbols,
+          symbolSize: 3,
+          connectNulls: false,
+          lineStyle: { color: 'rgba(167, 139, 250, 0.55)', width: 1.2 },
+          itemStyle: { color: '#a78bfa' },
+          z: 3,
+        });
+      }
+
+      if (t.dailyRaw || hasIntraday) {
+        series.push({
+          name: 'Nightly HRV Avg',
+          type: 'line',
+          data: dailySeries.hrv,
+          showSymbol: showSymbols || hasIntraday,
+          symbolSize: hasIntraday ? 7 : spanDays <= 14 ? 5 : 4,
+          connectNulls: false,
+          lineStyle: {
+            color: hasIntraday ? '#fbbf24' : 'rgba(52, 211, 153, 0.52)',
+            width: hasIntraday ? 2 : spanDays <= 90 ? 1.6 : 1,
+            type: hasIntraday ? 'dashed' : 'solid',
+          },
+          itemStyle: { color: hasIntraday ? '#fbbf24' : '#34d399' },
+          z: 5,
+        });
+      }
+
+      if (t.avg7d && !hasIntraday) {
+        series.push({
+          name: 'HRV 7d Avg',
+          type: 'line',
+          data: dailySeries.hrv7d,
+          showSymbol: false,
+          smooth: 0.2,
+          lineStyle: { color: '#34d399', width: 2 },
+          itemStyle: { color: '#34d399' },
+          z: 6,
+        });
+      }
+
+      if (t.avg30d && !hasIntraday) {
+        series.push({
+          name: 'HRV 30d Avg',
+          type: 'line',
+          data: dailySeries.hrv30d,
+          showSymbol: false,
+          smooth: 0.25,
+          lineStyle: { color: '#38bdf8', width: 2 },
+          itemStyle: { color: '#38bdf8' },
+          z: 7,
+        });
+      }
+
+      return {
+        animation: false,
+        backgroundColor: 'transparent',
+        grid: { left: 52, right: 20, top: 14, bottom: 64 },
+        tooltip: {
+          trigger: 'axis',
+          backgroundColor: 'rgba(15, 23, 42, 0.96)',
+          borderColor: '#334155',
+          textStyle: { color: '#e2e8f0', fontSize: 12 },
+          axisPointer: { type: 'cross', lineStyle: { color: '#64748b' }, label: { backgroundColor: '#1e293b' } },
+          formatter: (params) => {
+            if (!params || !params.length) return '';
+            const ts = params[0].value[0];
+            const includeTime = hasIntraday || spanDays <= 7;
+            let dayRow = null;
+            for (const p of params) {
+              if (Array.isArray(p.value) && p.value[2]) dayRow = p.value[2];
+            }
+            let html = `<div style="font-weight:700;margin-bottom:4px;">${formatDateTimeShort(ts, includeTime)}${dayRow ? statusBadgeHtml(dayRow.hrvStatus) : ''}</div>`;
+            for (const p of params) {
+              if (p.seriesName === 'Balanced Baseline') continue;
+              const val = Array.isArray(p.value) ? p.value[1] : p.value;
+              if (val == null) continue;
+              html += `<div style="display:flex;justify-content:space-between;gap:14px;">
+                <span>${p.marker}${p.seriesName}</span>
+                <strong style="font-variant-numeric:tabular-nums;">${val} ms</strong>
+              </div>`;
+            }
+            if (dayRow) {
+              const parts = [];
+              if (dayRow.hrv5MinHigh != null) parts.push(`5-min High: ${dayRow.hrv5MinHigh} ms`);
+              if (dayRow.hrvBaseBalLow != null && dayRow.hrvBaseBalHigh != null) {
+                parts.push(`Baseline: ${dayRow.hrvBaseBalLow}–${dayRow.hrvBaseBalHigh} ms`);
+              }
+              if (parts.length) {
+                html += `<div style="color:#94a3b8;font-size:11px;margin-top:4px;border-top:1px solid #1e293b;padding-top:3px;">${parts.join(' · ')}</div>`;
+              }
+            }
+            return html;
+          },
+        },
+        xAxis: {
+          type: 'time',
+          min: minTs,
+          max: maxTs,
+          axisLine: { lineStyle: { color: '#334155' } },
+          axisLabel: { color: '#94a3b8', fontSize: 11 },
+          splitLine: { show: true, lineStyle: { color: 'rgba(51, 65, 85, 0.35)' } },
+        },
+        yAxis: {
+          type: 'value',
+          scale: true,
+          axisLine: { show: false },
+          axisLabel: { color: '#94a3b8', fontSize: 11, formatter: '{value}' },
+          splitLine: { lineStyle: { color: 'rgba(51, 65, 85, 0.45)' } },
+        },
+        toolbox: {
+          show: true,
+          right: 16,
+          top: -4,
+          feature: {
+            dataZoom: { yAxisIndex: 'none', title: { zoom: 'Box Zoom', back: 'Undo Zoom' } },
+          },
+          iconStyle: { borderColor: '#64748b' },
+          emphasis: { iconStyle: { borderColor: '#e2e8f0' } },
+        },
+        dataZoom: [
+          {
+            type: 'inside',
+            xAxisIndex: 0,
+            startValue: startTs,
+            endValue: endTs,
+            minValueSpan: 3600 * 1000 * 2,
+            filterMode: 'weakFilter',
+            zoomOnMouseWheel: true,
+            moveOnMouseMove: !boxZoomOn,
+            moveOnMouseWheel: false,
+          },
+          {
+            type: 'slider',
+            xAxisIndex: 0,
+            startValue: startTs,
+            endValue: endTs,
+            minValueSpan: 3600 * 1000 * 2,
+            height: 28,
+            bottom: 8,
+            borderColor: '#233047',
+            backgroundColor: '#0b0f17',
+            fillerColor: 'rgba(59, 130, 246, 0.18)',
+            handleStyle: { color: '#60a5fa', borderColor: '#93c5fd' },
+            dataBackground: {
+              lineStyle: { color: '#34d399', opacity: 0.45 },
+              areaStyle: { color: 'rgba(52, 211, 153, 0.12)' },
+            },
+            selectedDataBackground: {
+              lineStyle: { color: '#60a5fa', opacity: 0.85 },
+              areaStyle: { color: 'rgba(96, 165, 250, 0.22)' },
+            },
+            textStyle: { color: '#94a3b8', fontSize: 10 },
+          },
+        ],
+        series,
+      };
+    }
+
+    function renderCharts(preserveZoom = true) {
+      const s = preserveZoom ? currentStartTs : minTs;
+      const e = preserveZoom ? currentEndTs : maxTs;
+      isSyncing = true;
+      rhrChart.setOption(buildRhrOption(s, e), { notMerge: true });
+      hrvChart.setOption(buildHrvOption(s, e), { notMerge: true });
+      if (boxZoomOn) {
+        applyBoxZoomState(true);
+      }
+      setTimeout(() => { isSyncing = false; }, 20);
+      updateKpis(s, e);
+    }
+
+    function updateKpis(startTs, endTs) {
+      const spanMs = Math.max(1, endTs - startTs);
+      const spanDays = spanMs / DAY_MS;
+
+      const visible = dayRows.filter((r) => r._ts >= startTs - DAY_MS * 0.5 && r._ts <= endTs + DAY_MS * 0.5);
+      const rhrs = visible.map((r) => r.rhr).filter((v) => v != null);
+      const hrvs = visible.map((r) => r.hrvAvg).filter((v) => v != null);
+
+      const overallRhrMean = rawData.summary.rhrMean;
+      const overallHrvMean = rawData.summary.hrvMean;
+
+      // RHR card
+      if (rhrs.length) {
+        const mean = rhrs.reduce((a, b) => a + b, 0) / rhrs.length;
+        const delta = mean - overallRhrMean;
+        document.getElementById('kpiRhrMean').textContent = mean.toFixed(1);
+        document.getElementById('kpiRhrCount').textContent = `${rhrs.length} days`;
+        const dEl = document.getElementById('kpiRhrDelta');
+        dEl.textContent = `${delta >= 0 ? '+' : ''}${delta.toFixed(1)} vs 5Y`;
+        dEl.style.color = delta <= 0 ? '#6ee7b7' : '#fda4af';
+
+        if (intradayActive && intradayHrSeries.length) {
+          const visHr = intradayHrSeries
+            .filter((p) => p[1] != null && p[0] >= startTs && p[0] <= endTs)
+            .map((p) => p[1]);
+          if (visHr.length) {
+            document.getElementById('kpiRhrRange').textContent =
+              `RHR ${Math.min(...rhrs)}–${Math.max(...rhrs)} · 2m HR ${Math.min(...visHr)}–${Math.max(...visHr)} bpm (${visHr.length.toLocaleString()} pts)`;
+          } else {
+            document.getElementById('kpiRhrRange').textContent = `Min ${Math.min(...rhrs)} · Max ${Math.max(...rhrs)} bpm`;
+          }
+        } else {
+          document.getElementById('kpiRhrRange').textContent = `Min ${Math.min(...rhrs)} · Max ${Math.max(...rhrs)} bpm`;
+        }
+      } else {
+        document.getElementById('kpiRhrMean').textContent = '—';
+        document.getElementById('kpiRhrCount').textContent = '0 days';
+        document.getElementById('kpiRhrDelta').textContent = '';
+        document.getElementById('kpiRhrRange').textContent = 'No RHR data in window';
+      }
+
+      // HRV card
+      if (hrvs.length) {
+        const mean = hrvs.reduce((a, b) => a + b, 0) / hrvs.length;
+        const delta = mean - overallHrvMean;
+        document.getElementById('kpiHrvMean').textContent = mean.toFixed(1);
+        document.getElementById('kpiHrvCount').textContent = `${hrvs.length} nights`;
+        const dEl = document.getElementById('kpiHrvDelta');
+        dEl.textContent = `${delta >= 0 ? '+' : ''}${delta.toFixed(1)} vs 5Y`;
+        dEl.style.color = delta >= 0 ? '#6ee7b7' : '#fda4af';
+
+        if (intradayActive && intradayHrvSeries.length) {
+          const visHrv = intradayHrvSeries
+            .filter((p) => p[1] != null && p[0] >= startTs && p[0] <= endTs)
+            .map((p) => p[1]);
+          if (visHrv.length) {
+            document.getElementById('kpiHrvRange').textContent =
+              `Nightly ${Math.min(...hrvs)}–${Math.max(...hrvs)} · 5m HRV ${Math.min(...visHrv)}–${Math.max(...visHrv)} ms (${visHrv.length.toLocaleString()} pts)`;
+          } else {
+            document.getElementById('kpiHrvRange').textContent = `Min ${Math.min(...hrvs)} · Max ${Math.max(...hrvs)} ms`;
+          }
+        } else {
+          document.getElementById('kpiHrvRange').textContent = `Min ${Math.min(...hrvs)} · Max ${Math.max(...hrvs)} ms`;
+        }
+      } else {
+        document.getElementById('kpiHrvMean').textContent = '—';
+        document.getElementById('kpiHrvCount').textContent = '0 nights';
+        document.getElementById('kpiHrvDelta').textContent = '';
+        document.getElementById('kpiHrvRange').textContent =
+          rawData.summary.hrvFirstDate ? `HRV starts ${rawData.summary.hrvFirstDate}` : 'No HRV data in window';
+      }
+
+      // Status breakdown
+      const withStatus = visible.filter((r) => r.hrvStatus);
+      if (withStatus.length) {
+        const counts = {};
+        for (const r of withStatus) {
+          counts[r.hrvStatus] = (counts[r.hrvStatus] || 0) + 1;
+        }
+        const bal = counts.BALANCED || 0;
+        document.getElementById('kpiBalancedPct').textContent = `${Math.round((bal / withStatus.length) * 100)}%`;
+        const latestBase = [...visible].reverse().find((r) => r.hrvBaseBalLow != null && r.hrvBaseBalHigh != null);
+        document.getElementById('kpiHrvBaseline').textContent = latestBase
+          ? `Baseline ${latestBase.hrvBaseBalLow}–${latestBase.hrvBaseBalHigh} ms`
+          : '';
+        const parts = Object.entries(counts)
+          .sort((a, b) => b[1] - a[1])
+          .map(([k, v]) => `${k.toLowerCase()}: ${v}`);
+        document.getElementById('kpiStatusBreakdown').textContent = parts.join(' · ');
+      } else {
+        document.getElementById('kpiBalancedPct').textContent = '—';
+        document.getElementById('kpiHrvBaseline').textContent = '';
+        document.getElementById('kpiStatusBreakdown').textContent = 'No HRV status in window';
+      }
+
+      // Window card
+      const showTime = spanDays <= 4;
+      document.getElementById('kpiWindowText').textContent =
+        `${formatDateTimeShort(startTs, showTime)} → ${formatDateTimeShort(endTs, showTime)}`;
+      if (spanDays < 2) {
+        document.getElementById('kpiSpan').textContent = `${Math.round(spanMs / 3600000)} hours`;
+      } else {
+        document.getElementById('kpiSpan').textContent = `${Math.round(spanDays).toLocaleString()} days`;
+      }
+
+      if (intradayActive) {
+        document.getElementById('rhrChartMeta').textContent =
+          'MAX GRANULARITY · 2-minute heart rate readings + daily RHR reference (dashed)';
+        document.getElementById('hrvChartMeta').textContent =
+          'MAX GRANULARITY · 5-minute overnight HRV readings + nightly avg (dashed) & baseline';
+      } else {
+        document.getElementById('rhrChartMeta').textContent =
+          spanDays <= 14
+            ? 'Daily RHR · Zoom in slightly more (≤ 7d) for 2-minute HR curve'
+            : 'Daily resting heart rate + 7d & 30d rolling trends';
+        document.getElementById('hrvChartMeta').textContent =
+          spanDays <= 14
+            ? 'Nightly HRV · Zoom in slightly more (≤ 7d) for 5-minute overnight readings'
+            : 'Nightly HRV average + Garmin balanced baseline band';
+      }
+    }
+
+    async function maybeLoadIntraday(startTs, endTs) {
+      const autoOn = document.getElementById('togAutoIntraday').checked;
+      const spanDays = (endTs - startTs) / DAY_MS;
+
+      if (!autoOn || spanDays > INTRADAY_THRESHOLD_DAYS) {
+        if (intradayActive) {
+          intradayActive = false;
+          intradayHrSeries = [];
+          intradayHrvSeries = [];
+          setBadge('', `Daily · ${rawData.summary.rhrCount.toLocaleString()} RHR / ${rawData.summary.hrvCount.toLocaleString()} HRV`);
+          document.getElementById('kpiIntradayStatus').textContent = 'Zoom to ≤ 7 days for 2-min HR & 5-min HRV';
+          renderCharts(true);
+        }
+        return;
+      }
+
+      const startStr = formatIsoLocalDate(startTs - DAY_MS * 0.5);
+      const endStr = formatIsoLocalDate(endTs + DAY_MS * 0.5);
+      const cacheKey = `${startStr}|${endStr}`;
+
+      if (intradayRangeCache.has(cacheKey)) {
+        const cached = intradayRangeCache.get(cacheKey);
+        applyIntradayData(cached, startStr, endStr);
+        return;
+      }
+
+      const seq = ++intradayFetchSeq;
+      setBadge('loading', `Loading 2-min HR & 5-min HRV (${startStr} → ${endStr})…`);
+      document.getElementById('kpiIntradayStatus').textContent = 'Fetching max-granularity intraday data from Garmin…';
+
+      try {
+        const res = await fetch(`/api/intraday?start=${encodeURIComponent(startStr)}&end=${encodeURIComponent(endStr)}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const payload = await res.json();
+        if (seq !== intradayFetchSeq) return; // stale request
+        intradayRangeCache.set(cacheKey, payload);
+        applyIntradayData(payload, startStr, endStr);
+      } catch (err) {
+        if (seq !== intradayFetchSeq) return;
+        console.error('Intraday fetch failed:', err);
+        setBadge('', 'Daily (intraday fetch error)');
+        document.getElementById('kpiIntradayStatus').textContent = `Intraday error: ${err.message}`;
+      }
+    }
+
+    function applyIntradayData(payload, startStr, endStr) {
+      intradayHrSeries = insertGaps(payload.hrPoints || [], 20 * 60 * 1000);
+      intradayHrvSeries = insertGaps(payload.hrvPoints || [], 30 * 60 * 1000);
+      intradayMeta = payload.dayMeta || {};
+      intradayActive = (payload.hrPoints && payload.hrPoints.length > 0) || (payload.hrvPoints && payload.hrvPoints.length > 0);
+
+      if (intradayActive) {
+        setBadge('intraday', `Max Granularity · 2-Min HR (${(payload.hrCount || 0).toLocaleString()}) & 5-Min HRV (${(payload.hrvCount || 0).toLocaleString()})`);
+        document.getElementById('kpiIntradayStatus').textContent =
+          `Loaded ${(payload.hrCount || 0).toLocaleString()} HR pts (2-min) & ${(payload.hrvCount || 0).toLocaleString()} HRV pts (5-min)`;
+      } else {
+        setBadge('', `Daily · No intraday points in ${startStr} → ${endStr}`);
+        document.getElementById('kpiIntradayStatus').textContent = 'No intraday readings available for this window';
+      }
+      renderCharts(true);
+    }
+
+    function getZoomBoundsFromChart(chart) {
+      const opt = chart.getOption();
+      const dz = opt && opt.dataZoom && opt.dataZoom[0];
+      if (!dz) return [currentStartTs, currentEndTs];
+      let s = dz.startValue;
+      let e = dz.endValue;
+      if (s == null && dz.start != null) s = minTs + (dz.start / 100) * (maxTs - minTs);
+      if (e == null && dz.end != null) e = minTs + (dz.end / 100) * (maxTs - minTs);
+      return [Math.max(minTs, Math.round(s)), Math.min(maxTs, Math.round(e))];
+    }
+
+    function handleZoomFrom(sourceChart, targetChart) {
+      if (isSyncing) return;
+      const [s, e] = getZoomBoundsFromChart(sourceChart);
+      if (Number.isNaN(s) || Number.isNaN(e) || e <= s) return;
+
+      currentStartTs = s;
+      currentEndTs = e;
+
+      isSyncing = true;
+      targetChart.dispatchAction({
+        type: 'dataZoom',
+        startValue: s,
+        endValue: e,
+      });
+      setTimeout(() => { isSyncing = false; }, 15);
+
+      clearActivePreset();
+      updateKpis(s, e);
+
+      clearTimeout(intradayFetchTimer);
+      intradayFetchTimer = setTimeout(() => {
+        maybeLoadIntraday(currentStartTs, currentEndTs);
+      }, 220);
+    }
+
+    function setZoomRange(startTs, endTs, activePresetKey = null) {
+      currentStartTs = Math.max(minTs, startTs);
+      currentEndTs = Math.min(maxTs, endTs);
+
+      clearActivePreset();
+      if (activePresetKey) {
+        const btn = document.querySelector(`#presetGroup .btn[data-range="${activePresetKey}"]`);
+        if (btn) btn.classList.add('active');
+      }
+
+      isSyncing = true;
+      rhrChart.dispatchAction({ type: 'dataZoom', startValue: currentStartTs, endValue: currentEndTs });
+      hrvChart.dispatchAction({ type: 'dataZoom', startValue: currentStartTs, endValue: currentEndTs });
+      setTimeout(() => { isSyncing = false; }, 20);
+
+      updateKpis(currentStartTs, currentEndTs);
+
+      clearTimeout(intradayFetchTimer);
+      intradayFetchTimer = setTimeout(() => {
+        maybeLoadIntraday(currentStartTs, currentEndTs);
+      }, 80);
+    }
+
+    function zoomToSingleDay(dateStr) {
+      if (!dateStr) return;
+      document.getElementById('jumpDate').value = dateStr;
+      const dayStart = parseLocalDateStart(dateStr);
+      // Show from 20:00 the prior evening (so full overnight 5-min HRV is visible) through 23:59 of dateStr
+      const start = dayStart - 4 * 3600 * 1000;
+      const end = dayStart + DAY_MS;
+      setZoomRange(start, end, null);
+    }
+
+    function clearActivePreset() {
+      document.querySelectorAll('#presetGroup .btn').forEach((b) => b.classList.remove('active'));
+    }
+
+    function applyBoxZoomState(active) {
+      boxZoomOn = active;
+      const btn = document.getElementById('boxZoomBtn');
+      btn.textContent = active ? 'Box Zoom: On' : 'Box Zoom: Off';
+      btn.classList.toggle('active-tool', active);
+
+      for (const chart of [rhrChart, hrvChart]) {
+        chart.dispatchAction({
+          type: 'takeGlobalCursor',
+          key: 'dataZoomSelect',
+          dataZoomSelectActive: active,
+        });
+      }
+    }
+
+    async function init() {
+      try {
+        await loadSummaryFromDb(false);
+      } catch (err) {
+        showError(`Could not load Garmin data: ${err.message}. Make sure server.py is running.`);
+        return;
+      }
+
+      rhrChart = echarts.init(document.getElementById('rhrChart'), null, { renderer: 'canvas' });
+      hrvChart = echarts.init(document.getElementById('hrvChart'), null, { renderer: 'canvas' });
+
+      // Link hover crosshairs & tooltips between charts
+      echarts.connect([rhrChart, hrvChart]);
+
+      renderCharts(false);
+
+      // Non-blocking incremental sync on page open (fetches only new/recent days & saves to SQLite)
+      runIncrementalSync(false);
+
+      // Synchronize zoom/pan both directions
+      rhrChart.on('datazoom', () => handleZoomFrom(rhrChart, hrvChart));
+      hrvChart.on('datazoom', () => handleZoomFrom(hrvChart, rhrChart));
+
+      // Click any daily point to zoom straight into that day at max granularity
+      const onPointClick = (params) => {
+        if (!params || !params.value) return;
+        const ts = Array.isArray(params.value) ? params.value[0] : null;
+        if (ts == null) return;
+        const spanDays = (currentEndTs - currentStartTs) / DAY_MS;
+        if (spanDays > 2.5) {
+          const dayRow = Array.isArray(params.value) ? params.value[2] : null;
+          const dateStr = dayRow ? dayRow.date : formatIsoLocalDate(ts);
+          zoomToSingleDay(dateStr);
+        }
+      };
+      rhrChart.on('click', onPointClick);
+      hrvChart.on('click', onPointClick);
+
+      // Preset buttons
+      document.querySelectorAll('#presetGroup .btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const range = btn.dataset.range;
+          if (range === 'all') {
+            setZoomRange(minTs, maxTs, 'all');
+          } else {
+            const days = Number(range);
+            setZoomRange(maxTs - days * DAY_MS, maxTs, range);
+          }
+        });
+      });
+
+      // Jump to date
+      const jumpInput = document.getElementById('jumpDate');
+      jumpInput.addEventListener('change', (e) => {
+        if (e.target.value) zoomToSingleDay(e.target.value);
+      });
+
+      // Box zoom toggle
+      document.getElementById('boxZoomBtn').addEventListener('click', () => {
+        applyBoxZoomState(!boxZoomOn);
+        renderCharts(true);
+      });
+
+      // Manual Sync New button
+      document.getElementById('syncBtn').addEventListener('click', () => {
+        runIncrementalSync(true);
+      });
+
+      // Reset
+      document.getElementById('resetBtn').addEventListener('click', () => {
+        if (boxZoomOn) applyBoxZoomState(false);
+        setZoomRange(minTs, maxTs, 'all');
+      });
+
+      // Display toggles
+      ['togDailyRaw', 'tog7d', 'tog30d', 'togHrMinMax', 'togBaseline', 'togHrvHigh', 'togAutoIntraday'].forEach((id) => {
+        document.getElementById(id).addEventListener('change', () => {
+          if (id === 'togAutoIntraday') {
+            maybeLoadIntraday(currentStartTs, currentEndTs);
+          }
+          renderCharts(true);
+        });
+      });
+
+      // Responsive resize
+      window.addEventListener('resize', () => {
+        rhrChart.resize();
+        hrvChart.resize();
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>

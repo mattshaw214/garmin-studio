@@ -1,0 +1,18 @@
+# Personal secrets & auth tokens (NEVER commit)
+.env
+.env.local
+.env.*.local
+.garmin_token_cache.json
+
+# Personal Garmin health data & local SQLite database (NEVER commit)
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Python & OS artifacts
+__pycache__/
+*.pyc
+.venv/
+venv/
+.DS_Store

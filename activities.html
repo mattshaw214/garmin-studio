@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Garmin Activities Lab — 5-Year Trends</title>
+  <script src="/static/echarts.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #111827;
+      --panel-2: #161f31;
+      --border: #233047;
+      --text: #e5edf8;
+      --muted: #8ea0bc;
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --orange: #fb923c;
+      --rose: #fb7185;
+      --violet: #a78bfa;
+      --accent: #60a5fa;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      max-width: 1680px;
+      margin: 0 auto;
+      padding: 14px 18px 28px;
+      gap: 10px;
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .title-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .title { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
+
+    .nav-tabs {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .nav-tab {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 7px;
+      transition: all 0.14s ease;
+    }
+
+    .nav-tab:hover { color: var(--text); background: var(--panel-2); }
+    .nav-tab.active { background: #1e3a8a; color: #ffffff; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--muted);
+    }
+
+    .badge.ok {
+      border-color: rgba(52, 211, 153, 0.45);
+      background: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+    }
+
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .preset-group {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 5px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .btn:hover { color: var(--text); background: var(--panel-2); }
+    .btn.active { background: #1d4ed8; color: #fff; border-color: #3b82f6; }
+
+    .btn-outline {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-outline:hover { border-color: var(--accent); }
+
+    select.sport-select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(180px, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 1020px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 560px) { .kpis { grid-template-columns: 1fr; } }
+
+    .kpi-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .kpi-main {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-value { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+    .kpi-unit { font-size: 12px; color: var(--muted); font-weight: 500; }
+    .kpi-delta {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      color: var(--muted);
+    }
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 1080px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .chart-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .chart-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .chart-title-wrap { display: flex; flex-direction: column; gap: 2px; }
+    .chart-title { font-size: 13.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .chart-subtitle { font-size: 11.5px; color: var(--muted); }
+
+    .pill-tabs {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .pill-tab {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .pill-tab:hover { color: var(--text); }
+    .pill-tab.active { background: #233047; color: #fff; }
+
+    .chart-canvas { width: 100%; height: 315px; }
+    .chart-canvas.tall { height: 345px; }
+    .chart-canvas.med { height: 295px; }
+    .chart-canvas.cal { height: 215px; }
+
+    /* Activity Log Table */
+    .table-head-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+
+    .search-input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      width: 240px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--accent); }
+
+    .table-wrap {
+      max-height: 310px;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      background: var(--panel-2);
+      color: var(--muted);
+      text-align: left;
+      padding: 8px 10px;
+      font-weight: 600;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      border-bottom: 1px solid var(--border);
+    }
+
+    tbody td {
+      padding: 7px 10px;
+      border-bottom: 1px solid rgba(35, 48, 71, 0.55);
+      color: var(--text);
+    }
+
+    tbody tr:hover { background: rgba(59, 130, 246, 0.08); }
+
+    .sport-pill {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      color: #cbd5e1;
+      text-transform: capitalize;
+    }
+
+    .error-banner {
+      display: none;
+      padding: 10px 14px;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      border-radius: 8px;
+      color: #fca5a5;
+      font-size: 12.5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div id="errorBanner" class="error-banner"></div>
+
+    <header class="header">
+      <div class="title-group">
+        <div class="title">Garmin Studio</div>
+        <nav class="nav-tabs" aria-label="Primary pages">
+          <a class="nav-tab" href="/">RHR &amp; HRV</a>
+          <a class="nav-tab" href="/sleep">Sleep Studio</a>
+          <a class="nav-tab active" href="/activities">Activities Lab</a>
+        </nav>
+        <span id="dbBadge" class="badge">
+          <span class="dot"></span>
+          <span id="dbBadgeText">Loading…</span>
+        </span>
+      </div>
+
+      <div class="controls">
+        <select id="sportFilter" class="sport-select" title="Filter volume, YoY race, zones & activity table">
+          <option value="all">All Sports</option>
+          <option value="running">Running (All)</option>
+          <option value="strength">Strength</option>
+          <option value="cycling">Cycling (All)</option>
+          <option value="hiking">Hiking</option>
+          <option value="mind_body">Yoga &amp; Breathwork</option>
+          <option value="other">Other</option>
+        </select>
+
+        <div class="preset-group" id="presetGroup">
+          <button class="btn active" data-range="all">5Y</button>
+          <button class="btn" data-range="730">2Y</button>
+          <button class="btn" data-range="365">1Y</button>
+          <button class="btn" data-range="180">6M</button>
+          <button class="btn" data-range="90">3M</button>
+          <button class="btn" data-range="30">1M</button>
+        </div>
+        <button id="syncBtn" class="btn btn-outline">Sync New</button>
+        <button id="resetBtn" class="btn btn-outline">Reset</button>
+      </div>
+    </header>
+
+    <section class="kpis">
+      <div class="kpi-card">
+        <div class="kpi-label">
+          <span>Volume (Window)</span>
+          <span id="kpiActCount">—</span>
+        </div>
+        <div class="kpi-main">
+          <span class="kpi-value" id="kpiHours" style="color:var(--cyan);">—</span>
+          <span class="kpi-unit">hrs</span>
+          <span class="kpi-delta" id="kpiHrsWk"></span>
+        </div>
+        <div class="kpi-sub" id="kpiDistSub">—</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">
+          <span>Running Aerobic Efficiency</span>
+          <span id="kpiRunCount">—</span>
+        </div>
+        <div class="kpi-main">
+          <span class="kpi-value" id="kpiEff" style="color:var(--emerald);">—</span>
+          <span class="kpi-unit">m / beat</span>
+          <span class="kpi-delta" id="kpiEffDelta"></span>
+        </div>
+        <div class="kpi-sub" id="kpiRunPaceSub">—</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">
+          <span>Training Load Balance (End)</span>
+          <span id="kpiFormTag">—</span>
+        </div>
+        <div class="kpi-main">
+          <span class="kpi-value" id="kpiCtl" style="color:var(--amber);">—</span>
+          <span class="kpi-unit">CTL fitness</span>
+          <span class="kpi-delta" id="kpiAtl"></span>
+        </div>
+        <div class="kpi-sub" id="kpiTsbSub">—</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">
+          <span>HR Zone Polarization</span>
+          <span id="kpiZoneHrs">—</span>
+        </div>
+        <div class="kpi-main">
+          <span class="kpi-value" id="kpiEasyPct" style="color:var(--violet);">—</span>
+          <span class="kpi-unit">Z1–Z2 easy</span>
+        </div>
+        <div class="kpi-sub" id="kpiZoneSplit">—</div>
+      </div>
+    </section>
+
+    <!-- Chart 1: Aerobic Efficiency Engine -->
+    <section class="chart-card">
+      <div class="chart-head">
+        <div class="chart-title-wrap">
+          <div class="chart-title">
+            <span style="color:var(--emerald);">●</span>
+            <span>Aerobic Efficiency Over 5 Years (Meters per Heartbeat)</span>
+          </div>
+          <div class="chart-subtitle">
+            Higher = faster pace per heartbeat (uses Grade-Adjusted Speed when available). Strips out workout-to-workout effort to reveal true aerobic engine trends.
+          </div>
+        </div>
+        <div class="pill-tabs" id="effSportTabs">
+          <button class="pill-tab active" data-sport="running">Running</button>
+          <button class="pill-tab" data-sport="cycling">Cycling</button>
+          <button class="pill-tab" data-sport="all">All Endurance</button>
+        </div>
+      </div>
+      <div id="effChart" class="chart-canvas"></div>
+    </section>
+
+    <!-- Chart 2: Fitness (CTL) / Fatigue (ATL) vs 30-Day HRV (Synced Zoom + 5Y Scrubber) -->
+    <section class="chart-card">
+      <div class="chart-head">
+        <div class="chart-title-wrap">
+          <div class="chart-title">
+            <span style="color:var(--amber);">●</span>
+            <span>Training Load (Fitness CTL / Fatigue ATL) vs. 30-Day HRV</span>
+          </div>
+          <div class="chart-subtitle">
+            42-day Chronic Training Load (Fitness) and 7-day Acute Load (Fatigue) overlaid against your 30-day HRV — spot overload vs. recovery cycles immediately.
+          </div>
+        </div>
+      </div>
+      <div id="loadChart" class="chart-canvas tall"></div>
+    </section>
+
+    <!-- Middle 2-Column Insights -->
+    <section class="grid-2">
+      <!-- Chart 3: HR Zone Polarization River -->
+      <div class="chart-card">
+        <div class="chart-head">
+          <div class="chart-title-wrap">
+            <div class="chart-title">
+              <span style="color:var(--violet);">●</span>
+              <span>HR Zone Polarization Drift (Monthly Z1 → Z5)</span>
+            </div>
+            <div class="chart-subtitle">
+              Track whether your training intensity mix shifted across years (Easy Z1–2 vs. Tempo Z3 vs. Threshold/VO2 Z4–5).
+            </div>
+          </div>
+          <div class="pill-tabs" id="zoneModeTabs">
+            <button class="pill-tab active" data-mode="pct">% Share</button>
+            <button class="pill-tab" data-mode="hrs">Hours / Mo</button>
+          </div>
+        </div>
+        <div id="zoneChart" class="chart-canvas med"></div>
+      </div>
+
+      <!-- Chart 4: Year-over-Year Cumulative Race -->
+      <div class="chart-card">
+        <div class="chart-head">
+          <div class="chart-title-wrap">
+            <div class="chart-title">
+              <span style="color:var(--cyan);">●</span>
+              <span>Year-over-Year Cumulative Trajectory (Jan 1 → Dec 31)</span>
+            </div>
+            <div class="chart-subtitle">
+              Compare the latest year (bold) pace against prior years for the selected sport filter.
+            </div>
+          </div>
+          <div class="pill-tabs" id="yoyMetricTabs">
+            <button class="pill-tab active" data-metric="distMi">Miles</button>
+            <button class="pill-tab" data-metric="hours">Hours</button>
+            <button class="pill-tab" data-metric="load">Load</button>
+          </div>
+        </div>
+        <div id="yoyChart" class="chart-canvas med"></div>
+      </div>
+    </section>
+
+    <!-- Chart 5: Annual Consistency Heatmap -->
+    <section class="chart-card">
+      <div class="chart-head">
+        <div class="chart-title-wrap">
+          <div class="chart-title">
+            <span style="color:var(--rose);">●</span>
+            <span>Training Consistency Calendar (Daily Training Load)</span>
+          </div>
+          <div class="chart-subtitle">
+            Every day colored by total Garmin training load — immediately reveals streaks, recovery weeks, and off-blocks.
+          </div>
+        </div>
+        <div class="pill-tabs" id="calYearTabs"></div>
+      </div>
+      <div id="calChart" class="chart-canvas cal"></div>
+    </section>
+
+    <!-- Activity Log Table -->
+    <section class="chart-card">
+      <div class="table-head-bar">
+        <div class="chart-title-wrap">
+          <div class="chart-title">Activities in Visible Window (<span id="tableCount">0</span>)</div>
+          <div class="chart-subtitle">Sorted newest first · filtered by current zoom window &amp; sport selector.</div>
+        </div>
+        <input id="searchBox" class="search-input" type="search" placeholder="Search activity name or sport…" />
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Sport</th>
+              <th>Activity</th>
+              <th>Distance</th>
+              <th>Duration</th>
+              <th>Pace / Speed</th>
+              <th>Avg HR</th>
+              <th>Load</th>
+              <th>Efficiency</th>
+            </tr>
+          </thead>
+          <tbody id="actTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const DAY_MS = 86400000;
+    const RUNNING_SPORTS = new Set(['running', 'treadmill_running', 'track_running', 'trail_running']);
+    const CYCLING_SPORTS = new Set(['cycling', 'indoor_cycling', 'mountain_biking', 'gravel_cycling']);
+    const STRENGTH_SPORTS = new Set(['strength_training', 'hiit', 'indoor_cardio']);
+    const MIND_BODY_SPORTS = new Set(['yoga', 'breathwork', 'pilates']);
+
+    let payload = null;
+    let allActivities = [];
+    let loadSeries = [];
+    let minTs = 0;
+    let maxTs = 0;
+    let curStartTs = 0;
+    let curEndTs = 0;
+    let isSyncing = false;
+
+    let sportFilter = 'all';
+    let effSportMode = 'running';
+    let zoneMode = 'pct';
+    let yoyMetric = 'distMi';
+    let calYear = new Date().getFullYear();
+    let searchTerm = '';
+
+    let effChart, loadChart, zoneChart, yoyChart, calChart;
+
+    function parseLocalDate(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(y, m - 1, d, 12, 0, 0, 0).getTime();
+    }
+
+    function fmtIso(ms) {
+      const d = new Date(ms);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function avg(arr) {
+      const v = arr.filter((x) => x != null && !Number.isNaN(x));
+      return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+    }
+
+    function fmtPaceMi(speedMs) {
+      if (!speedMs || speedMs <= 0) return '—';
+      const secPerMi = 1609.344 / speedMs;
+      const m = Math.floor(secPerMi / 60);
+      const s = Math.round(secPerMi % 60);
+      if (s === 60) return `${m + 1}:00 /mi`;
+      return `${m}:${String(s).padStart(2, '0')} /mi`;
+    }
+
+    function fmtDur(min) {
+      if (min == null) return '—';
+      if (min < 60) return `${Math.round(min)}m`;
+      const h = Math.floor(min / 60);
+      const m = Math.round(min % 60);
+      return `${h}h ${String(m).padStart(2, '0')}m`;
+    }
+
+    function matchesSportFilter(sport, filter) {
+      if (filter === 'all') return true;
+      if (filter === 'running') return RUNNING_SPORTS.has(sport);
+      if (filter === 'cycling') return CYCLING_SPORTS.has(sport);
+      if (filter === 'strength') return STRENGTH_SPORTS.has(sport);
+      if (filter === 'hiking') return sport === 'hiking' || sport === 'walking';
+      if (filter === 'mind_body') return MIND_BODY_SPORTS.has(sport);
+      return !RUNNING_SPORTS.has(sport) && !CYCLING_SPORTS.has(sport) && !STRENGTH_SPORTS.has(sport) && !MIND_BODY_SPORTS.has(sport) && sport !== 'hiking';
+    }
+
+    function updateDbBadge(stats) {
+      if (!stats) return;
+      const mb = (stats.dbSizeBytes / (1024 * 1024)).toFixed(1);
+      document.getElementById('dbBadge').className = 'badge ok';
+      document.getElementById('dbBadgeText').textContent = `SQLite · ${stats.activities.toLocaleString()} activities (${mb} MB)`;
+    }
+
+    function hrColor(hr) {
+      if (hr == null) return '#64748b';
+      if (hr < 130) return '#38bdf8';
+      if (hr < 145) return '#34d399';
+      if (hr < 158) return '#fbbf24';
+      return '#fb7185';
+    }
+
+    function rollingTimeAvg(points, windowDays) {
+      const out = [];
+      const winMs = windowDays * DAY_MS;
+      for (let i = 0; i < points.length; i++) {
+        const ts = points[i][0];
+        let sum = 0, cnt = 0;
+        for (let j = i; j >= 0 && ts - points[j][0] <= winMs; j--) {
+          sum += points[j][1];
+          cnt++;
+        }
+        if (cnt >= 3) out.push([ts, Number((sum / cnt).toFixed(3))]);
+      }
+      return out;
+    }
+
+    function renderEffChart() {
+      const eligible = allActivities.filter((a) => {
+        if (a.efficiency == null) return false;
+        if (effSportMode === 'running') return RUNNING_SPORTS.has(a.sport);
+        if (effSportMode === 'cycling') return CYCLING_SPORTS.has(a.sport);
+        return RUNNING_SPORTS.has(a.sport) || CYCLING_SPORTS.has(a.sport);
+      });
+
+      const scatterData = eligible.map((a) => ({
+        value: [a._ts, a.efficiency, a.durMin, a.avgHr, a],
+        itemStyle: { color: hrColor(a.avgHr), opacity: 0.78 },
+      }));
+
+      const rawPts = eligible.map((a) => [a._ts, a.efficiency]);
+      const avg30 = rollingTimeAvg(rawPts, 30);
+      const avg90 = rollingTimeAvg(rawPts, 90);
+
+      effChart.setOption({
+        animation: false,
+        backgroundColor: 'transparent',
+        legend: { top: 0, textStyle: { color: '#94a3b8', fontSize: 11 } },
+        grid: { left: 54, right: 20, top: 30, bottom: 26 },
+        tooltip: {
+          trigger: 'item',
+          backgroundColor: 'rgba(15, 23, 42, 0.96)',
+          borderColor: '#334155',
+          textStyle: { color: '#e2e8f0', fontSize: 12 },
+          formatter: (p) => {
+            if (p.seriesType === 'scatter' && p.value[4]) {
+              const a = p.value[4];
+              const paceStr = RUNNING_SPORTS.has(a.sport)
+                ? fmtPaceMi(a.avgGapSpeed || a.avgSpeed)
+                : a.avgSpeed ? `${(a.avgSpeed * 2.23694).toFixed(1)} mph` : '—';
+              return `
+                <div style="font-weight:700;margin-bottom:4px;">${a.date} · ${a.name}</div>
+                <div>Efficiency: <strong style="color:#6ee7b7;">${a.efficiency.toFixed(3)} m/beat</strong></div>
+                <div>Distance: <strong>${a.distMi} mi</strong> · Duration: <strong>${fmtDur(a.durMin)}</strong></div>
+                <div>Pace: <strong>${paceStr}</strong> · Avg HR: <strong>${a.avgHr} bpm</strong></div>
+                <div>Load: <strong>${a.load ?? '—'}</strong> · Aerobic TE: <strong>${a.aerobicTe ?? '—'}</strong></div>
+              `;
+            }
+            return `${fmtIso(p.value[0])}<br/>${p.seriesName}: <strong>${p.value[1]} m/beat</strong>`;
+          },
+        },
+        xAxis: {
+          type: 'time',
+          min: minTs,
+          max: maxTs,
+          axisLine: { lineStyle: { color: '#334155' } },
+          axisLabel: { color: '#94a3b8', fontSize: 11 },
+          splitLine: { show: true, lineStyle: { color: 'rgba(51, 65, 85, 0.35)' } },
+        },
+        yAxis: {
+          type: 'value',
+          scale: true,
+          name: 'm / beat',
+          nameTextStyle: { color: '#34d399', fontSize: 11 },
+          axisLabel: { color: '#94a3b8', fontSize: 11 },
+          splitLine: { lineStyle: { color: 'rgba(51, 65, 85, 0.4)' } },
+        },
+        dataZoom: [
+          {
+            type: 'inside',
+            xAxisIndex: 0,
+            startValue: curStartTs,
+            endValue: curEndTs,
+            minValueSpan: 14 * DAY_MS,
+            filterMode: 'weakFilter',
+          },
+        ],
+        series: [
+          {
+            name: 'Sessions (color = Avg HR)',
+            type: 'scatter',
+            data: scatterData,
+            symbolSize: (val) => Math.max(5, Math.min(14, Math.sqrt(val[2] || 30) * 1.1)),
+            z: 3,
+          },
+          {
+            name: '30d Rolling Efficiency',
+            type: 'line',
+            data: avg30,
+            showSymbol: false,
+            smooth: 0.25,
+            lineStyle: { color: '#34d399', width: 2.2 },
+            itemStyle: { color: '#34d399' },
+            z: 5,
+          },
+          {
+            name: '90d Long-Term Fitness Trend',
+            type: 'line',
+            data: avg90,
+            showSymbol: false,
+            smooth: 0.3,
+            lineStyle: { color: '#fbbf24', width: 2.6 },
+            itemStyle: { color: '#fbbf24' },
+            z: 6,
+          },
+        ],
+      }, { notMerge: true });
+    }
+
+    function renderLoadChart() {
+      const ctl = loadSeries.map((d) => [d._ts, d.ctl]);
+      const atl = loadSeries.map((d) => [d._ts, d.atl]);
+      const tsb = loadSeries.map((d) => [d._ts, d.tsb]);
+      const hrv30 = loadSeries.map((d) => [d._ts, d.hrv30d]);
+
+      loadChart.setOption({
+        animation: false,
+        backgroundColor: 'transparent',
+        legend: { top: 0, textStyle: { color: '#94a3b8', fontSize: 11 } },
+        grid: { left: 54, right: 54, top: 30, bottom: 64 },
+        tooltip: {
+          trigger: 'axis',
+          backgroundColor: 'rgba(15, 23, 42, 0.96)',
+          borderColor: '#334155',
+          textStyle: { color: '#e2e8f0', fontSize: 12 },
+          axisPointer: { type: 'cross', lineStyle: { color: '#64748b' } },
+        },
+        xAxis: {
+          type: 'time',
+          min: minTs,
+          max: maxTs,
+          axisLine: { lineStyle: { color: '#334155' } },
+          axisLabel: { color: '#94a3b8', fontSize: 11 },
+          splitLine: { show: true, lineStyle: { color: 'rgba(51, 65, 85, 0.35)' } },
+        },
+        yAxis: [
+          {
+            type: 'value',
+            name: 'Load (CTL / ATL)',
+            nameTextStyle: { color: '#fbbf24', fontSize: 11 },
+            scale: true,
+            axisLabel: { color: '#94a3b8', fontSize: 11 },
+            splitLine: { lineStyle: { color: 'rgba(51, 65, 85, 0.4)' } },
+          },
+          {
+            type: 'value',
+            name: '30d HRV (ms)',
+            nameTextStyle: { color: '#34d399', fontSize: 11 },
+            scale: true,
+            axisLabel: { color: '#94a3b8', fontSize: 11 },
+            splitLine: { show: false },
+          },
+        ],
+        dataZoom: [
+          {
+            type: 'inside',
+            xAxisIndex: 0,
+            startValue: curStartTs,
+            endValue: curEndTs,
+            minValueSpan: 14 * DAY_MS,
+            filterMode: 'weakFilter',
+          },
+          {
+            type: 'slider',
+            xAxisIndex: 0,
+            startValue: curStartTs,
+            endValue: curEndTs,
+            minValueSpan: 14 * DAY_MS,
+            height: 28,
+            bottom: 8,
+            borderColor: '#233047',
+            backgroundColor: '#0b0f17',
+            fillerColor: 'rgba(251, 191, 36, 0.18)',
+            handleStyle: { color: '#fbbf24', borderColor: '#fde68a' },
+            textStyle: { color: '#94a3b8', fontSize: 10 },
+          },
+        ],
+        series: [
+          {
+            name: 'Form (TSB)',
+            type: 'line',
+            yAxisIndex: 0,
+            data: tsb,
+            showSymbol: false,
+            itemStyle: { color: '#94a3b8' },
+            lineStyle: { color: 'rgba(148, 163, 184, 0.35)', width: 1 },
+            areaStyle: { color: 'rgba(148, 163, 184, 0.08)' },
+            z: 1,
+          },
+          {
+            name: 'Fatigue (7d ATL)',
+            type: 'line',
+            yAxisIndex: 0,
+            data: atl,
+            showSymbol: false,
+            smooth: 0.2,
+            itemStyle: { color: '#fb7185' },
+            lineStyle: { color: 'rgba(251, 113, 133, 0.72)', width: 1.5 },
+            z: 3,
+          },
+          {
+            name: 'Fitness (42d CTL)',
+            type: 'line',
+            yAxisIndex: 0,
+            data: ctl,
+            showSymbol: false,
+            smooth: 0.2,
+            itemStyle: { color: '#fbbf24' },
+            lineStyle: { color: '#fbbf24', width: 2.3 },
+            z: 5,
+          },
+          {
+            name: 'HRV (30d Avg)',
+            type: 'line',
+            yAxisIndex: 1,
+            data: hrv30,
+            showSymbol: false,
+            smooth: 0.25,
+            itemStyle: { color: '#34d399' },
+            lineStyle: { color: '#34d399', width: 2.4 },
+            z: 6,
+          },
+        ],
+      }, { notMerge: true });
+    }
+
+    function renderZoneChart(visActs) {
+      const byMonth = new Map();
+      for (const a of visActs) {
+        const ym = a.date.slice(0, 7);
+        const tot = a.z1 + a.z2 + a.z3 + a.z4 + a.z5;
+        if (tot <= 0) continue;
+        if (!byMonth.has(ym)) byMonth.set(ym, [0, 0, 0, 0, 0]);
+        const arr = byMonth.get(ym);
+        arr[0] += a.z1; arr[1] += a.z2; arr[2] += a.z3; arr[3] += a.z4; arr[4] += a.z5;
+      }
+
+      const months = [...byMonth.keys()].sort();
+      const zoneNames = ['Z1 Warmup', 'Z2 Easy Aerobic', 'Z3 Tempo / Gray', 'Z4 Threshold', 'Z5 VO2 Max'];
+      const zoneColors = ['#64748b', '#38bdf8', '#34d399', '#fbbf24', '#f43f5e'];
+
+      const series = zoneNames.map((name, zi) => ({
+        name,
+        type: 'bar',
+        stack: 'zones',
+        itemStyle: { color: zoneColors[zi] },
+        data: months.map((ym) => {
+          const arr = byMonth.get(ym);
+          const sum = arr.reduce((s, v) => s + v, 0);
+          if (zoneMode === 'pct') return sum > 0 ? Number(((arr[zi] / sum) * 100).toFixed(1)) : 0;
+          return Number((arr[zi] / 60).toFixed(2));
+        }),
+      }));
+
+      zoneChart.setOption({
+        animation: false,
+        backgroundColor: 'transparent',
+        legend: { top: 0, textStyle: { color: '#94a3b8', fontSize: 10.5 }, itemWidth: 11, itemHeight: 8 },
+        grid: { left: 46, right: 14, top: 30, bottom: 28 },
+        tooltip: {
+          trigger: 'axis',
+          axisPointer: { type: 'shadow' },
+          backgroundColor: 'rgba(15, 23, 42, 0.96)',
+          borderColor: '#334155',
+          textStyle: { color: '#e2e8f0', fontSize: 12 },
+          valueFormatter: (v) => (zoneMode === 'pct' ? `${v}%` : `${v}h`),
+        },
+        xAxis: {
+          type: 'category',
+          data: months,
+          axisLine: { lineStyle: { color: '#334155' } },
+          axisLabel: { color: '#94a3b8', fontSize: 10.5 },
+        },
+        yAxis: {
+          type: 'value',
+          max: zoneMode === 'pct' ? 100 : undefined,
+          axisLabel: { color: '#94a3b8', fontSize: 11, formatter: zoneMode === 'pct' ? '{value}%' : '{value}h' },
+          splitLine: { lineStyle: { color: 'rgba(51, 65, 85, 0.4)' } },
+        },
+        series,
+      }, { notMerge: true });
+    }
+
+    function renderYoyChart() {
+      const palette = ['#64748b', '#818cf8', '#38bdf8', '#34d399', '#fb7185'];
+      const filtered = allActivities.filter((a) => matchesSportFilter(a.sport, sportFilter));
+      const yearSet = new Set(allActivities.map((a) => Number(a.date.slice(0, 4))).filter((y) => y > 2000));
+      const years = [...yearSet].sort((a, b) => a - b).slice(-5);
+      const latestYr = years[years.length - 1];
+
+      const today = new Date();
+      const thisYear = today.getFullYear();
+      const currentDoy = Math.floor((today - new Date(thisYear, 0, 0)) / DAY_MS);
+
+      const series = years.map((yr, idx) => {
+        const color = yr === latestYr ? '#fb7185' : palette[idx % (palette.length - 1)];
+        const byDoy = new Array(367).fill(0);
+        for (const a of filtered) {
+          if (Number(a.date.slice(0, 4)) !== yr) continue;
+          const [y, m, d] = a.date.split('-').map(Number);
+          const doy = Math.floor((new Date(y, m - 1, d) - new Date(y, 0, 0)) / DAY_MS);
+          if (doy < 1 || doy > 366) continue;
+          const val = yoyMetric === 'distMi' ? a.distMi : yoyMetric === 'hours' ? a.durMin / 60 : (a.load || 0);
+          byDoy[doy] += val;
+        }
+        const maxDoy = yr === thisYear ? Math.min(365, currentDoy + 1) : 365;
+        const pts = [];
+        let acc = 0;
+        for (let d = 1; d <= maxDoy; d++) {
+          acc += byDoy[d];
+          // Sample every 3 days + final day for crisp smooth plotting
+          if (d % 3 === 0 || d === 1 || d === maxDoy) {
+            pts.push([d, Number(acc.toFixed(1))]);
+          }
+        }
+        const isLatest = yr === latestYr;
+        return {
+          name: String(yr),
+          type: 'line',
+          data: pts,
+          showSymbol: false,
+          smooth: 0.15,
+          lineStyle: { color, width: isLatest ? 3.2 : 1.7, opacity: isLatest ? 1 : 0.7 },
+          itemStyle: { color },
+          z: isLatest ? 10 : 3,
+        };
+      });
+
+      const monthStarts = [1, 32, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335];
+      const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      const unitLabel = yoyMetric === 'distMi' ? 'mi' : yoyMetric === 'hours' ? 'h' : 'load';
+
+      yoyChart.setOption({
+        animation: false,
+        backgroundColor: 'transparent',
+        legend: { top: 0, textStyle: { color: '#94a3b8', fontSize: 11 } },
+        grid: { left: 52, right: 16, top: 30, bottom: 28 },
+        tooltip: {
+          trigger: 'axis',
+          backgroundColor: 'rgba(15, 23, 42, 0.96)',
+          borderColor: '#334155',
+          textStyle: { color: '#e2e8f0', fontSize: 12 },
+          valueFormatter: (v) => (v != null ? `${v.toLocaleString()} ${unitLabel}` : '—'),
+        },
+        xAxis: {
+          type: 'value',
+          min: 1,
+          max: 365,
+          axisLine: { lineStyle: { color: '#334155' } },
+          axisLabel: {
+            color: '#94a3b8',
+            fontSize: 10.5,
+            formatter: (v) => {
+              const idx = monthStarts.findIndex((m) => Math.abs(m - v) < 15);
+              return idx >= 0 ? monthNames[idx] : '';
+            },
+          },
+          splitLine: { lineStyle: { color: 'rgba(51, 65, 85, 0.3)' } },
+        },
+        yAxis: {
+          type: 'value',
+          axisLabel: { color: '#94a3b8', fontSize: 11, formatter: `{value}` },
+          splitLine: { lineStyle: { color: 'rgba(51, 65, 85, 0.4)' } },
+        },
+        series,
+      }, { notMerge: true });
+    }
+
+    function renderCalChart() {
+      const filtered = allActivities.filter((a) => matchesSportFilter(a.sport, sportFilter) && a.date.startsWith(String(calYear)));
+      const byDate = new Map();
+      for (const a of filtered) {
+        if (!byDate.has(a.date)) byDate.set(a.date, { load: 0, dur: 0, names: [] });
+        const entry = byDate.get(a.date);
+        entry.load += a.load || 0;
+        entry.dur += a.durMin || 0;
+        entry.names.push(a.name);
+      }
+      const data = [...byDate.entries()].map(([d, info]) => [d, Math.round(info.load), Math.round(info.dur), info.names.join(', ')]);
+
+      calChart.setOption({
+        animation: false,
+        backgroundColor: 'transparent',
+        tooltip: {
+          backgroundColor: 'rgba(15, 23, 42, 0.96)',
+          borderColor: '#334155',
+          textStyle: { color: '#e2e8f0', fontSize: 12 },
+          formatter: (p) => `
+            <div style="font-weight:700;">${p.value[0]}</div>
+            <div>Load: <strong>${p.value[1]}</strong> · Duration: <strong>${fmtDur(p.value[2])}</strong></div>
+            <div style="color:#94a3b8;font-size:11px;margin-top:2px;">${p.value[3]}</div>
+          `,
+        },
+        visualMap: {
+          show: true,
+          dimension: 1,
+          orient: 'horizontal',
+          right: 16,
+          top: 0,
+          min: 0,
+          max: 220,
+          textStyle: { color: '#94a3b8', fontSize: 10.5 },
+          inRange: { color: ['#162033', '#0e4429', '#006d32', '#26a641', '#39d353', '#fbbf24'] },
+        },
+        calendar: {
+          range: String(calYear),
+          top: 44,
+          left: 44,
+          right: 18,
+          bottom: 12,
+          cellSize: ['auto', 19],
+          splitLine: { lineStyle: { color: '#233047', width: 1.5 } },
+          itemStyle: { color: '#0f1624', borderColor: '#0b0f17', borderWidth: 2 },
+          yearLabel: { show: false },
+          monthLabel: { color: '#94a3b8', fontSize: 11 },
+          dayLabel: { color: '#64748b', fontSize: 10 },
+        },
+        series: [
+          {
+            type: 'heatmap',
+            coordinateSystem: 'calendar',
+            data,
+          },
+        ],
+      }, { notMerge: true });
+    }
+
+    function renderTable(visActs) {
+      const q = searchTerm.trim().toLowerCase();
+      const rows = visActs
+        .filter((a) => !q || a.name.toLowerCase().includes(q) || a.sport.toLowerCase().includes(q) || a.date.includes(q))
+        .slice()
+        .reverse();
+
+      document.getElementById('tableCount').textContent = rows.length.toLocaleString();
+      const tbody = document.getElementById('actTableBody');
+      const limited = rows.slice(0, 200);
+      tbody.innerHTML = limited
+        .map((a) => {
+          const paceStr = RUNNING_SPORTS.has(a.sport)
+            ? fmtPaceMi(a.avgGapSpeed || a.avgSpeed)
+            : a.avgSpeed
+            ? `${(a.avgSpeed * 2.23694).toFixed(1)} mph`
+            : '—';
+          return `
+            <tr>
+              <td>${a.date}</td>
+              <td><span class="sport-pill">${a.sport.replace(/_/g, ' ')}</span></td>
+              <td style="font-weight:600;">${a.name}</td>
+              <td>${a.distMi > 0 ? a.distMi.toFixed(2) + ' mi' : '—'}</td>
+              <td>${fmtDur(a.durMin)}</td>
+              <td>${paceStr}</td>
+              <td>${a.avgHr != null ? Math.round(a.avgHr) + ' bpm' : '—'}</td>
+              <td>${a.load != null ? Math.round(a.load) : '—'}</td>
+              <td style="color:#6ee7b7;font-weight:600;">${a.efficiency != null ? a.efficiency.toFixed(3) : '—'}</td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
+
+    function updateWindowViews() {
+      const visActs = allActivities.filter(
+        (a) => a._ts >= curStartTs - DAY_MS * 0.5 && a._ts <= curEndTs + DAY_MS * 0.5 && matchesSportFilter(a.sport, sportFilter)
+      );
+      const spanWeeks = Math.max(1 / 7, (curEndTs - curStartTs) / (7 * DAY_MS));
+
+      const totHrs = visActs.reduce((s, a) => s + (a.durMin || 0) / 60, 0);
+      const totMi = visActs.reduce((s, a) => s + (a.distMi || 0), 0);
+      const totKm = visActs.reduce((s, a) => s + (a.distKm || 0), 0);
+
+      document.getElementById('kpiActCount').textContent = `${visActs.length.toLocaleString()} sessions`;
+      document.getElementById('kpiHours').textContent = totHrs.toFixed(1);
+      document.getElementById('kpiHrsWk').textContent = `${(totHrs / spanWeeks).toFixed(1)} h/wk`;
+      document.getElementById('kpiDistSub').textContent =
+        `${totMi.toLocaleString(undefined, { maximumFractionDigits: 0 })} mi (${totKm.toLocaleString(undefined, { maximumFractionDigits: 0 })} km) · ${(totMi / spanWeeks).toFixed(1)} mi/wk`;
+
+      // Running efficiency KPI
+      const allRuns = allActivities.filter((a) => RUNNING_SPORTS.has(a.sport) && a.efficiency != null);
+      const visRuns = allRuns.filter((a) => a._ts >= curStartTs - DAY_MS * 0.5 && a._ts <= curEndTs + DAY_MS * 0.5);
+      const allEff = avg(allRuns.map((a) => a.efficiency));
+      const visEff = avg(visRuns.map((a) => a.efficiency));
+      document.getElementById('kpiRunCount').textContent = `${visRuns.length} runs`;
+      document.getElementById('kpiEff').textContent = visEff != null ? visEff.toFixed(3) : '—';
+      if (visEff != null && allEff != null) {
+        const pct = ((visEff - allEff) / allEff) * 100;
+        const el = document.getElementById('kpiEffDelta');
+        el.textContent = `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}% vs 5Y`;
+        el.style.color = pct >= 0 ? '#6ee7b7' : '#fda4af';
+      }
+      const avgRunSpd = avg(visRuns.map((a) => a.avgGapSpeed || a.avgSpeed));
+      const avgRunHr = avg(visRuns.map((a) => a.avgHr));
+      document.getElementById('kpiRunPaceSub').textContent =
+        `Avg Pace ${fmtPaceMi(avgRunSpd)} · Avg HR ${avgRunHr != null ? Math.round(avgRunHr) + ' bpm' : '—'}`;
+
+      // CTL/ATL/TSB at end of window
+      const visLoad = loadSeries.filter((d) => d._ts <= curEndTs + DAY_MS * 0.5);
+      const lastL = visLoad.length ? visLoad[visLoad.length - 1] : null;
+      if (lastL) {
+        document.getElementById('kpiCtl').textContent = lastL.ctl.toFixed(0);
+        document.getElementById('kpiAtl').textContent = `ATL ${lastL.atl.toFixed(0)}`;
+        const formLabel = lastL.tsb >= 10 ? 'Fresh' : lastL.tsb >= -10 ? 'Optimal' : lastL.tsb >= -25 ? 'Productive Load' : 'High Fatigue';
+        document.getElementById('kpiFormTag').textContent = formLabel;
+        document.getElementById('kpiTsbSub').textContent = `Form (TSB): ${lastL.tsb >= 0 ? '+' : ''}${lastL.tsb.toFixed(1)} on ${lastL.date}`;
+      }
+
+      // HR Zones
+      const z1 = visActs.reduce((s, a) => s + a.z1, 0);
+      const z2 = visActs.reduce((s, a) => s + a.z2, 0);
+      const z3 = visActs.reduce((s, a) => s + a.z3, 0);
+      const z4 = visActs.reduce((s, a) => s + a.z4, 0);
+      const z5 = visActs.reduce((s, a) => s + a.z5, 0);
+      const zTot = z1 + z2 + z3 + z4 + z5;
+      if (zTot > 0) {
+        const easyPct = ((z1 + z2) / zTot) * 100;
+        const modPct = (z3 / zTot) * 100;
+        const hardPct = ((z4 + z5) / zTot) * 100;
+        document.getElementById('kpiEasyPct').textContent = `${easyPct.toFixed(0)}%`;
+        document.getElementById('kpiZoneHrs').textContent = `${(zTot / 60).toFixed(0)}h tracked`;
+        document.getElementById('kpiZoneSplit').textContent =
+          `Z1–2: ${easyPct.toFixed(0)}% · Z3: ${modPct.toFixed(0)}% · Z4–5: ${hardPct.toFixed(0)}%`;
+      } else {
+        document.getElementById('kpiEasyPct').textContent = '—';
+        document.getElementById('kpiZoneHrs').textContent = '0h tracked';
+        document.getElementById('kpiZoneSplit').textContent = 'No HR zone data in selection';
+      }
+
+      renderZoneChart(visActs);
+      renderTable(visActs);
+    }
+
+    function getZoomBounds(chart) {
+      const opt = chart.getOption();
+      const dz = opt && opt.dataZoom && opt.dataZoom[0];
+      if (!dz) return [curStartTs, curEndTs];
+      let s = dz.startValue != null ? dz.startValue : minTs + (dz.start / 100) * (maxTs - minTs);
+      let e = dz.endValue != null ? dz.endValue : minTs + (dz.end / 100) * (maxTs - minTs);
+      return [Math.max(minTs, Math.round(s)), Math.min(maxTs, Math.round(e))];
+    }
+
+    function syncZoomFrom(src, dst) {
+      if (isSyncing) return;
+      const [s, e] = getZoomBounds(src);
+      if (Number.isNaN(s) || Number.isNaN(e) || e <= s) return;
+      curStartTs = s;
+      curEndTs = e;
+      isSyncing = true;
+      dst.dispatchAction({ type: 'dataZoom', startValue: s, endValue: e });
+      setTimeout(() => { isSyncing = false; }, 15);
+      document.querySelectorAll('#presetGroup .btn').forEach((b) => b.classList.remove('active'));
+      updateWindowViews();
+    }
+
+    function setZoomRange(s, e, presetKey) {
+      curStartTs = Math.max(minTs, s);
+      curEndTs = Math.min(maxTs, e);
+      document.querySelectorAll('#presetGroup .btn').forEach((b) => b.classList.remove('active'));
+      if (presetKey) {
+        const btn = document.querySelector(`#presetGroup .btn[data-range="${presetKey}"]`);
+        if (btn) btn.classList.add('active');
+      }
+      isSyncing = true;
+      renderEffChart();
+      renderLoadChart();
+      setTimeout(() => { isSyncing = false; }, 20);
+      updateWindowViews();
+    }
+
+    async function loadActivities(preserveZoom = false) {
+      const res = await fetch('/api/activities');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      payload = await res.json();
+      allActivities = (payload.activities || []).map((a) => ({ ...a, _ts: parseLocalDate(a.date) }));
+      loadSeries = (payload.loadSeries || []).map((d) => ({ ...d, _ts: parseLocalDate(d.date) }));
+      if (!allActivities.length) throw new Error('No activities found in SQLite.');
+
+      minTs = Math.min(allActivities[0]._ts, loadSeries.length ? loadSeries[0]._ts : allActivities[0]._ts) - DAY_MS;
+      maxTs = Math.max(allActivities[allActivities.length - 1]._ts, loadSeries.length ? loadSeries[loadSeries.length - 1]._ts : allActivities[0]._ts) + DAY_MS;
+      if (!preserveZoom) {
+        curStartTs = minTs;
+        curEndTs = maxTs;
+      }
+      updateDbBadge(payload.dbStats);
+    }
+
+    async function runSync(force = false) {
+      const btn = document.getElementById('syncBtn');
+      btn.disabled = true;
+      btn.textContent = 'Syncing…';
+      try {
+        const res = await fetch(`/api/sync?force=${force ? '1' : '0'}`, { method: 'POST' });
+        const data = await res.json();
+        if (data.dbStats) updateDbBadge(data.dbStats);
+        if (!data.skipped) {
+          await loadActivities(true);
+          renderAll();
+        }
+      } catch (e) {
+        console.error(e);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sync New';
+      }
+    }
+
+    function renderAll() {
+      isSyncing = true;
+      renderEffChart();
+      renderLoadChart();
+      setTimeout(() => { isSyncing = false; }, 20);
+      renderYoyChart();
+      renderCalChart();
+      updateWindowViews();
+    }
+
+    async function init() {
+      try {
+        await loadActivities(false);
+      } catch (e) {
+        const b = document.getElementById('errorBanner');
+        b.style.display = 'block';
+        b.textContent = `Could not load activities: ${e.message}`;
+        return;
+      }
+
+      effChart = echarts.init(document.getElementById('effChart'));
+      loadChart = echarts.init(document.getElementById('loadChart'));
+      zoneChart = echarts.init(document.getElementById('zoneChart'));
+      yoyChart = echarts.init(document.getElementById('yoyChart'));
+      calChart = echarts.init(document.getElementById('calChart'));
+
+      echarts.connect([effChart, loadChart]);
+
+      const calTabsEl = document.getElementById('calYearTabs');
+      const availYears = [...new Set(allActivities.map((a) => Number(a.date.slice(0, 4))).filter((y) => y > 2000))]
+        .sort((a, b) => b - a)
+        .slice(0, 5);
+      if (availYears.length) {
+        calYear = availYears[0];
+        calTabsEl.innerHTML = availYears
+          .map((yr, i) => `<button class="pill-tab${i === 0 ? ' active' : ''}" data-year="${yr}">${yr}</button>`)
+          .join('');
+        calTabsEl.querySelectorAll('.pill-tab').forEach((tab) => {
+          tab.addEventListener('click', () => {
+            calTabsEl.querySelectorAll('.pill-tab').forEach((t) => t.classList.remove('active'));
+            tab.classList.add('active');
+            calYear = Number(tab.dataset.year);
+            renderCalChart();
+          });
+        });
+      }
+
+      renderAll();
+      runSync(false);
+
+      effChart.on('datazoom', () => syncZoomFrom(effChart, loadChart));
+      loadChart.on('datazoom', () => syncZoomFrom(loadChart, effChart));
+
+      document.getElementById('sportFilter').addEventListener('change', (e) => {
+        sportFilter = e.target.value;
+        renderYoyChart();
+        renderCalChart();
+        updateWindowViews();
+      });
+
+      document.querySelectorAll('#presetGroup .btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const r = btn.dataset.range;
+          if (r === 'all') setZoomRange(minTs, maxTs, 'all');
+          else setZoomRange(maxTs - Number(r) * DAY_MS, maxTs, r);
+        });
+      });
+
+      document.getElementById('resetBtn').addEventListener('click', () => setZoomRange(minTs, maxTs, 'all'));
+      document.getElementById('syncBtn').addEventListener('click', () => runSync(true));
+
+      document.querySelectorAll('#effSportTabs .pill-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('#effSportTabs .pill-tab').forEach((t) => t.classList.remove('active'));
+          tab.classList.add('active');
+          effSportMode = tab.dataset.sport;
+          isSyncing = true;
+          renderEffChart();
+          setTimeout(() => { isSyncing = false; }, 15);
+        });
+      });
+
+      document.querySelectorAll('#zoneModeTabs .pill-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('#zoneModeTabs .pill-tab').forEach((t) => t.classList.remove('active'));
+          tab.classList.add('active');
+          zoneMode = tab.dataset.mode;
+          updateWindowViews();
+        });
+      });
+
+      document.querySelectorAll('#yoyMetricTabs .pill-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('#yoyMetricTabs .pill-tab').forEach((t) => t.classList.remove('active'));
+          tab.classList.add('active');
+          yoyMetric = tab.dataset.metric;
+          renderYoyChart();
+        });
+      });
+
+      document.getElementById('searchBox').addEventListener('input', (e) => {
+        searchTerm = e.target.value;
+        updateWindowViews();
+      });
+
+      window.addEventListener('resize', () => {
+        [effChart, loadChart, zoneChart, yoyChart, calChart].forEach((c) => c && c.resize());
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>

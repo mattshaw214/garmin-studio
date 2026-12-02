@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Garmin Sleep Studio — 5-Year Trends</title>
+  <script src="/static/echarts.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #111827;
+      --panel-2: #161f31;
+      --border: #233047;
+      --text: #e5edf8;
+      --muted: #8ea0bc;
+      --indigo: #818cf8;
+      --violet: #a78bfa;
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --accent: #60a5fa;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      max-width: 1680px;
+      margin: 0 auto;
+      padding: 14px 18px 28px;
+      gap: 10px;
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .nav-tabs {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .nav-tab {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 7px;
+      transition: all 0.14s ease;
+    }
+
+    .nav-tab:hover { color: var(--text); background: var(--panel-2); }
+    .nav-tab.active { background: #1e3a8a; color: #ffffff; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--muted);
+    }
+
+    .badge.ok {
+      border-color: rgba(52, 211, 153, 0.45);
+      background: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+    }
+
+    .badge.loading {
+      border-color: rgba(96, 165, 250, 0.5);
+      background: rgba(59, 130, 246, 0.16);
+      color: #93c5fd;
+    }
+
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .preset-group {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 5px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .btn:hover { color: var(--text); background: var(--panel-2); }
+    .btn.active { background: #1d4ed8; color: #fff; border-color: #3b82f6; }
+
+    .btn-outline {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-outline:hover { border-color: var(--accent); }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(180px, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 1020px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 560px) { .kpis { grid-template-columns: 1fr; } }
+
+    .kpi-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .kpi-main {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-value { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+    .kpi-unit { font-size: 12px; color: var(--muted); font-weight: 500; }
+    .kpi-delta {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      color: var(--muted);
+    }
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 1080px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .chart-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .chart-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .chart-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .chart-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chart-subtitle {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .pill-tabs {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .pill-tab {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .pill-tab:hover { color: var(--text); }
+    .pill-tab.active { background: #233047; color: #fff; }
+
+    .chart-canvas { width: 100%; height: 310px; }
+    .chart-canvas.tall { height: 345px; }
+    .chart-canvas.med { height: 290px; }
+
+    .insight-tag {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .error-banner {
+      display: none;
+      padding: 10px 14px;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      border-radius: 8px;
+      color: #fca5a5;
+      font-size: 12.5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div id="errorBanner" class="error-banner"></div>
+
+    <header class="header">
+      <div class="title-group">
+        <div class="title">Garmin Studio</div>
+        <nav class="nav-tabs" aria-label="Primary pages">
+          <a class="nav-tab" href="/">RHR &amp; HRV</a>
+          <a class="nav-tab active" href="/sleep">Sleep Studio</a>
+          <a class="nav-tab" href="/activities">Activities Lab</a>
+        </nav>
+        <span id="dbBadge" class="badge">
+          <span class="dot"></span>
+          <span id="dbBadgeText">Loading…</span>
+        </span>
+      </div>
+
+      <div class="controls">
+        <div class="preset-group" id="presetGroup">
+          <button class="btn active" data-range="all">5Y</button>
+          <button class="btn" data-range="730">2Y</button>
+          <button class="btn" data-range="365">1Y</button>
+          <button class="btn" data-range="180">6M</button>
+          <button class="btn" data-range="90">3M</button>
+          <button class="btn" data-range="30">1M</button>
+        </div>
+        <button id="syncBtn" class="btn btn-outline">Sync New</button>
+        <button id="resetBtn" class="btn btn-outline">Reset</button>
+      </div>
+    </header>
+
+    <section class="kpis">
+      <div class="kpi-card">
+        <div class="kpi-label">
+          <span>Sleep Duration</span>
+          <span id="kpiNights">—</span>
+        </div>
+        <div class="kpi-main">
+          <span class="kpi-value" id="kpiDur" style="color:var(--indigo);">—</span>
+          <span class="kpi-unit">hrs / night</span>
+          <span class="kpi-delta" id="kpiDurDelta"></span>
+        </div>
+        <div class="kpi-sub" id="kpiStages">—</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">
+          <span>Sleep Score &amp; Stress</span>
+          <span id="kpiEff">—</span>
+        </div>
+        <div class="kpi-main">
+          <span class="kpi-value" id="kpiScore" style="color:var(--cyan);">—</span>
+          <span class="kpi-unit">score</span>
+          <span class="kpi-delta" id="kpiStressDelta"></span>
+        </div>
+        <div class="kpi-sub" id="kpiStressSub">—</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">
+          <span>Circadian Window</span>
+          <span id="kpiJetlag">—</span>
+        </div>
+        <div class="kpi-main">
+          <span class="kpi-value" id="kpiClock" style="font-size:18px;color:var(--violet);">—</span>
+        </div>
+        <div class="kpi-sub" id="kpiClockSub">—</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">
+          <span>Strongest HRV Driver (Window)</span>
+          <span id="kpiSpan">—</span>
+        </div>
+        <div class="kpi-main">
+          <span class="kpi-value" id="kpiCorrVal" style="color:var(--emerald);">—</span>
+          <span class="kpi-unit" id="kpiCorrLabel">r</span>
+        </div>
+        <div class="kpi-sub" id="kpiWindowSub">—</div>
+      </div>
+    </section>
+
+    <!-- Chart 1: Circadian Sleep Ribbon -->
+    <section class="chart-card">
+      <div class="chart-head">
+        <div class="chart-title-wrap">
+          <div class="chart-title">
+            <span style="color:var(--violet);">●</span>
+            <span>Circadian Sleep Ribbon (Bedtime → Wake Time)</span>
+          </div>
+          <div class="chart-subtitle">
+            Every night plotted on a clock axis (earlier bedtime ↑, later wake ↓) with 30-day rolling Bedtime, Midpoint &amp; Wake trends. Scroll to zoom, drag to pan.
+          </div>
+        </div>
+        <div class="pill-tabs" id="ribbonColorTabs">
+          <button class="pill-tab active" data-mode="hrv">Color by HRV</button>
+          <button class="pill-tab" data-mode="score">Color by Score</button>
+          <button class="pill-tab" data-mode="stress">Color by Stress</button>
+        </div>
+      </div>
+      <div id="circadianChart" class="chart-canvas"></div>
+    </section>
+
+    <!-- Chart 2: Sleep Stress / Architecture / Stage Drift (Synced Zoom + 5Y Scrubber) -->
+    <section class="chart-card">
+      <div class="chart-head">
+        <div class="chart-title-wrap">
+          <div class="chart-title">
+            <span style="color:var(--cyan);">●</span>
+            <span id="archTitle">Overnight Sleep Stress &amp; HR vs. Morning HRV (30-Day Trends)</span>
+          </div>
+          <div class="chart-subtitle" id="archSub">
+            Directly compares your overnight physiological recovery load against next-morning HRV across 5 years.
+          </div>
+        </div>
+        <div class="pill-tabs" id="archModeTabs">
+          <button class="pill-tab active" data-mode="stress_hrv">Stress vs HRV</button>
+          <button class="pill-tab" data-mode="stages">Sleep Stages</button>
+          <button class="pill-tab" data-mode="drift">Deep% &amp; REM% Drift</button>
+        </div>
+      </div>
+      <div id="archChart" class="chart-canvas tall"></div>
+    </section>
+
+    <!-- Middle 2-Column Deep Insights -->
+    <section class="grid-2">
+      <!-- Chart 3: Personal Dose-Response Curve -->
+      <div class="chart-card">
+        <div class="chart-head">
+          <div class="chart-title-wrap">
+            <div class="chart-title">
+              <span style="color:var(--emerald);">●</span>
+              <span>Personal Dose-Response: What Moves Your HRV?</span>
+              <span id="doseCorrTag" class="insight-tag">—</span>
+            </div>
+            <div class="chart-subtitle">
+              All paired nights in the visible window + binned mean &amp; IQR curve (updates as you zoom).
+            </div>
+          </div>
+          <div class="pill-tabs" id="doseTabs">
+            <button class="pill-tab active" data-x="stress">Stress</button>
+            <button class="pill-tab" data-x="bedHour">Bedtime</button>
+            <button class="pill-tab" data-x="hours">Duration</button>
+            <button class="pill-tab" data-x="deepH">Deep (h)</button>
+          </div>
+        </div>
+        <div id="doseChart" class="chart-canvas med"></div>
+      </div>
+
+      <!-- Chart 4: Year-over-Year Seasonal Fingerprint -->
+      <div class="chart-card">
+        <div class="chart-head">
+          <div class="chart-title-wrap">
+            <div class="chart-title">
+              <span style="color:var(--amber);">●</span>
+              <span>Year-over-Year Seasonal Fingerprint (Jan → Dec)</span>
+            </div>
+            <div class="chart-subtitle">
+              Monthly averages overlaid by year (latest year bold) to separate seasonal rhythms from real shifts.
+            </div>
+          </div>
+          <div class="pill-tabs" id="yoyTabs">
+            <button class="pill-tab active" data-metric="stress">Stress</button>
+            <button class="pill-tab" data-metric="hours">Duration</button>
+            <button class="pill-tab" data-metric="bedHour">Bedtime</button>
+            <button class="pill-tab" data-metric="score">Score</button>
+            <button class="pill-tab" data-metric="hrvAvg">HRV</button>
+          </div>
+        </div>
+        <div id="yoyChart" class="chart-canvas med"></div>
+      </div>
+    </section>
+
+    <!-- Chart 5: Day-of-Week Social Jetlag & Recovery -->
+    <section class="chart-card">
+      <div class="chart-head">
+        <div class="chart-title-wrap">
+          <div class="chart-title">
+            <span style="color:var(--rose);">●</span>
+            <span>Day-of-Week Circadian &amp; Recovery Fingerprint (Mon → Sun)</span>
+          </div>
+          <div class="chart-subtitle">
+            Exposes weekday vs. weekend sleep timing shifts (social jetlag), duration debt, and next-morning HRV impact for the visible window.
+          </div>
+        </div>
+        <span id="dowSummaryTag" class="insight-tag">—</span>
+      </div>
+      <div id="dowChart" class="chart-canvas med"></div>
+    </section>
+  </div>
+
+  <script>
+    const DAY_MS = 86400000;
+    const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const DOW_LABELS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+
+    let payload = null;
+    let nights = [];
+    let minTs = 0;
+    let maxTs = 0;
+    let curStartTs = 0;
+    let curEndTs = 0;
+    let isSyncing = false;
+
+    let ribbonColorMode = 'hrv';
+    let archMode = 'stress_hrv';
+    let doseMetric = 'stress';
+    let yoyMetric = 'stress';
+
+    let circadianChart, archChart, doseChart, yoyChart, dowChart;
+
+    function parseLocalDate(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(y, m - 1, d, 12, 0, 0, 0).getTime();
+    }
+
+    function fmtClock(h) {
+      if (h == null || Number.isNaN(h)) return '—';
+      let norm = ((h % 24) + 24) % 24;
+      let hh = Math.floor(norm);
+      let mm = Math.round((norm - hh) * 60);
+      if (mm === 60) { hh = (hh + 1) % 24; mm = 0; }
+      return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+    }
+
+    function fmtIso(ms) {
+      const d = new Date(ms);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function avg(arr) {
+      const v = arr.filter((x) => x != null && !Number.isNaN(x));
+      if (!v.length) return null;
+      return v.reduce((a, b) => a + b, 0) / v.length;
+    }
+
+    function pearson(pairs) {
+      if (pairs.length < 10) return null;
+      const n = pairs.length;
+      let sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+      for (const [x, y] of pairs) {
+        sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y;
+      }
+      const num = n * sxy - sx * sy;
+      const den = Math.sqrt((n * sxx - sx * sx) * (n * syy - sy * sy));
+      return den > 0 ? num / den : null;
+    }
+
+    function percentile(sorted, p) {
+      if (!sorted.length) return null;
+      const idx = (sorted.length - 1) * p;
+      const lo = Math.floor(idx), hi = Math.ceil(idx);
+      return sorted[lo] + (sorted[hi] - sorted[lo]) * (idx - lo);
+    }
+
+    function ribbonColor(n) {
+      if (ribbonColorMode === 'hrv') {
+        const v = n.hrvAvg;
+        if (v == null) return 'rgba(100, 116, 139, 0.35)';
+        if (v >= 80) return 'rgba(52, 211, 153, 0.68)';
+        if (v >= 72) return 'rgba(56, 189, 248, 0.58)';
+        if (v >= 65) return 'rgba(251, 191, 36, 0.62)';
+        return 'rgba(244, 63, 94, 0.72)';
+      }
+      if (ribbonColorMode === 'score') {
+        const v = n.score;
+        if (v == null) return 'rgba(100, 116, 139, 0.35)';
+        if (v >= 85) return 'rgba(52, 211, 153, 0.68)';
+        if (v >= 75) return 'rgba(129, 140, 248, 0.58)';
+        if (v >= 65) return 'rgba(251, 191, 36, 0.62)';
+        return 'rgba(244, 63, 94, 0.72)';
+      }
+      // stress (lower is better!)
+      const v = n.stress;
+      if (v == null) return 'rgba(100, 116, 139, 0.35)';
+      if (v <= 12) return 'rgba(52, 211, 153, 0.68)';
+      if (v <= 17) return 'rgba(56, 189, 248, 0.55)';
+      if (v <= 23) return 'rgba(251, 191, 36, 0.65)';
+      return 'rgba(244, 63, 94, 0.75)';
+    }
+
+    function updateDbBadge(stats) {
+      if (!stats) return;
+      const mb = (stats.dbSizeBytes / (1024 * 1024)).toFixed(1);
+      const b = document.getElementById('dbBadge');
+      b.className = 'badge ok';
+      document.getElementById('dbBadgeText').textContent = `SQLite · ${stats.sleepNights.toLocaleString()} nights (${mb} MB)`;
+    }
+
+    function getVisibleNights() {
+      return nights.filter((n) => n._ts >= curStartTs - DAY_MS * 0.5 && n._ts <= curEndTs + DAY_MS * 0.5);
+    }
+
+    function renderCircadianChart() {
+      const spanDays = (curEndTs - curStartTs) / DAY_MS;
+      const barWidth = spanDays <= 45 ? 8 : spanDays <= 180 ? 3.5 : spanDays <= 450 ? 2 : 1.2;
+
+      const ribbonData = nights.map((n) => [n._ts, n.bedHour, n.wakeHour, n]);
+      const bed30 = nights.map((n) => [n._ts, n.bed30d]);
+      const mid30 = nights.map((n) => [n._ts, n.mid30d]);
+      const wake30 = nights.map((n) => [n._ts, n.wake30d]);
+
+      const option = {
+        animation: false,
+        backgroundColor: 'transparent',
+        grid: { left: 56, right: 20, top: 14, bottom: 26 },
+        tooltip: {
+          trigger: 'axis',
+          backgroundColor: 'rgba(15, 23, 42, 0.96)',
+          borderColor: '#334155',
+          textStyle: { color: '#e2e8f0', fontSize: 12 },
+          axisPointer: { type: 'cross', lineStyle: { color: '#64748b' }, label: { backgroundColor: '#1e293b' } },
+          formatter: (params) => {
+            if (!params || !params.length) return '';
+            const first = params.find((p) => p.seriesName === 'Nightly Sleep Window') || params[0];
+            const n = Array.isArray(first.value) && first.value[3] ? first.value[3] : null;
+            if (!n) return fmtIso(first.value[0]);
+            return `
+              <div style="font-weight:700;margin-bottom:4px;">${n.date} (${DOW_LABELS[n.dow]})</div>
+              <div>Window: <strong>${fmtClock(n.bedHour)} → ${fmtClock(n.wakeHour)}</strong> (${n.hours ?? '—'}h)</div>
+              <div>Score: <strong>${n.score ?? '—'}</strong> · Stress: <strong>${n.stress ?? '—'}</strong> · HR: <strong>${n.avgHr ?? '—'} bpm</strong></div>
+              <div>Stages: Deep ${n.deepH}h · REM ${n.remH}h · Light ${n.lightH}h</div>
+              <div style="color:#6ee7b7;margin-top:3px;border-top:1px solid #1e293b;padding-top:3px;">
+                Next-morning HRV: <strong>${n.hrvAvg != null ? n.hrvAvg + ' ms' : '—'}</strong> ${n.hrvStatus ? '(' + n.hrvStatus + ')' : ''} · RHR: <strong>${n.rhr ?? '—'} bpm</strong>
+              </div>
+            `;
+          },
+        },
+        xAxis: {
+          type: 'time',
+          min: minTs,
+          max: maxTs,
+          axisLine: { lineStyle: { color: '#334155' } },
+          axisLabel: { color: '#94a3b8', fontSize: 11 },
+          splitLine: { show: true, lineStyle: { color: 'rgba(51, 65, 85, 0.35)' } },
+        },
+        yAxis: {
+          type: 'value',
+          inverse: true,
+          min: 20,
+          max: 34,
+          interval: 2,
+          axisLabel: {
+            color: '#94a3b8',
+            fontSize: 11,
+            formatter: (v) => fmtClock(v),
+          },
+          splitLine: { lineStyle: { color: 'rgba(51, 65, 85, 0.4)' } },
+        },
+        dataZoom: [
+          {
+            type: 'inside',
+            xAxisIndex: 0,
+            startValue: curStartTs,
+            endValue: curEndTs,
+            minValueSpan: 7 * DAY_MS,
+            filterMode: 'weakFilter',
+          },
+        ],
+        series: [
+          {
+            name: 'Nightly Sleep Window',
+            type: 'custom',
+            clip: true,
+            renderItem: (params, api) => {
+              const n = nights[params.dataIndex];
+              if (!n || n.bedHour == null || n.wakeHour == null) return null;
+              const pTop = api.coord([n._ts, n.bedHour]);
+              const pBot = api.coord([n._ts, n.wakeHour]);
+              return {
+                type: 'rect',
+                shape: {
+                  x: pTop[0] - barWidth / 2,
+                  y: Math.min(pTop[1], pBot[1]),
+                  width: barWidth,
+                  height: Math.max(1.5, Math.abs(pBot[1] - pTop[1])),
+                },
+                style: { fill: ribbonColor(n) },
+              };
+            },
+            data: ribbonData,
+            z: 2,
+          },
+          {
+            name: 'Bedtime 30d Avg',
+            type: 'line',
+            data: bed30,
+            showSymbol: false,
+            smooth: 0.25,
+            lineStyle: { color: '#f8fafc', width: 2 },
+            z: 5,
+          },
+          {
+            name: 'Midpoint 30d Avg',
+            type: 'line',
+            data: mid30,
+            showSymbol: false,
+            smooth: 0.25,
+            lineStyle: { color: '#fbbf24', width: 1.8, type: 'dashed' },
+            z: 5,
+          },
+          {
+            name: 'Wake 30d Avg',
+            type: 'line',
+            data: wake30,
+            showSymbol: false,
+            smooth: 0.25,
+            lineStyle: { color: '#38bdf8', width: 2 },
+            z: 5,
+          },
+        ],
+      };
+      circadianChart.setOption(option, { notMerge: true });
+    }
+
+    function renderArchChart() {
+      const spanDays = (curEndTs - curStartTs) / DAY_MS;
+      const sliderZoom = {
+        type: 'slider',
+        xAxisIndex: 0,
+        startValue: curStartTs,
+        endValue: curEndTs,
+        minValueSpan: 7 * DAY_MS,
+        height: 28,
+        bottom: 8,
+        borderColor: '#233047',
+        backgroundColor: '#0b0f17',
+        fillerColor: 'rgba(99, 102, 241, 0.2)',
+        handleStyle: { color: '#818cf8', borderColor: '#c7d2fe' },
+        textStyle: { color: '#94a3b8', fontSize: 10 },
+      };
+      const insideZoom = {
+        type: 'inside',
+        xAxisIndex: 0,
+        startValue: curStartTs,
+        endValue: curEndTs,
+        minValueSpan: 7 * DAY_MS,
+        filterMode: 'weakFilter',
+      };
+
+      let yAxes, series;
+
+      if (archMode === 'stress_hrv') {
+        document.getElementById('archTitle').textContent = 'Overnight Sleep Stress & Duration vs. Morning HRV (30-Day Trends)';
+        document.getElementById('archSub').textContent = 'Spot whether drops in HRV track rising overnight sleep stress or shortened sleep duration.';
+
+        // Compute 30d rolling HRV over nights
+        const hrv30 = [];
+        for (let i = 0; i < nights.length; i++) {
+          const sl = nights.slice(Math.max(0, i - 29), i + 1).map((x) => x.hrvAvg).filter((x) => x != null);
+          hrv30.push([nights[i]._ts, sl.length >= 3 ? Number((sl.reduce((a, b) => a + b, 0) / sl.length).toFixed(1)) : null]);
+        }
+
+        yAxes = [
+          {
+            type: 'value',
+            name: 'Sleep Stress',
+            nameTextStyle: { color: '#fb7185', fontSize: 11 },
+            scale: true,
+            axisLabel: { color: '#94a3b8', fontSize: 11 },
+            splitLine: { lineStyle: { color: 'rgba(51, 65, 85, 0.4)' } },
+          },
+          {
+            type: 'value',
+            name: 'HRV (ms)',
+            nameTextStyle: { color: '#34d399', fontSize: 11 },
+            scale: true,
+            axisLabel: { color: '#94a3b8', fontSize: 11 },
+            splitLine: { show: false },
+          },
+        ];
+
+        series = [
+          {
+            name: 'Nightly Sleep Stress',
+            type: 'line',
+            yAxisIndex: 0,
+            data: nights.map((n) => [n._ts, n.stress]),
+            showSymbol: false,
+            itemStyle: { color: 'rgba(251, 113, 133, 0.45)' },
+            lineStyle: { color: 'rgba(251, 113, 133, 0.25)', width: 1 },
+            z: 2,
+          },
+          {
+            name: 'Sleep Stress (30d Avg)',
+            type: 'line',
+            yAxisIndex: 0,
+            data: nights.map((n) => [n._ts, n.stress30d]),
+            showSymbol: false,
+            smooth: 0.2,
+            itemStyle: { color: '#fb7185' },
+            lineStyle: { color: '#fb7185', width: 2.3 },
+            z: 5,
+          },
+          {
+            name: 'Morning HRV (30d Avg)',
+            type: 'line',
+            yAxisIndex: 1,
+            data: hrv30,
+            showSymbol: false,
+            smooth: 0.2,
+            itemStyle: { color: '#34d399' },
+            lineStyle: { color: '#34d399', width: 2.4 },
+            z: 6,
+          },
+        ];
+      } else if (archMode === 'stages') {
+        document.getElementById('archTitle').textContent = 'Sleep Stages (Deep, REM, Light) & 30-Day Sleep Score';
+        document.getElementById('archSub').textContent = 'Stacked nightly duration by stage (zoom in for individual nights) overlaid with 30-day Sleep Score.';
+        const useBars = spanDays <= 120;
+
+        yAxes = [
+          {
+            type: 'value',
+            name: 'Hours',
+            nameTextStyle: { color: '#818cf8', fontSize: 11 },
+            min: 0,
+            max: 11,
+            axisLabel: { color: '#94a3b8', fontSize: 11, formatter: '{value}h' },
+            splitLine: { lineStyle: { color: 'rgba(51, 65, 85, 0.4)' } },
+          },
+          {
+            type: 'value',
+            name: 'Score',
+            nameTextStyle: { color: '#fbbf24', fontSize: 11 },
+            min: 40,
+            max: 100,
+            axisLabel: { color: '#94a3b8', fontSize: 11 },
+            splitLine: { show: false },
+          },
+        ];
+
+        const stType = useBars ? 'bar' : 'line';
+        const common = useBars
+          ? { barMaxWidth: 10 }
+          : { showSymbol: false, lineStyle: { width: 0 }, areaStyle: { opacity: 0.72 }, sampling: 'average' };
+
+        series = [
+          {
+            name: 'Deep (h)',
+            type: stType,
+            stack: 'sleep',
+            itemStyle: { color: '#6366f1' },
+            data: nights.map((n) => [n._ts, n.deepH]),
+            ...common,
+          },
+          {
+            name: 'REM (h)',
+            type: stType,
+            stack: 'sleep',
+            itemStyle: { color: '#38bdf8' },
+            data: nights.map((n) => [n._ts, n.remH]),
+            ...common,
+          },
+          {
+            name: 'Light (h)',
+            type: stType,
+            stack: 'sleep',
+            itemStyle: { color: 'rgba(148, 163, 184, 0.45)' },
+            data: nights.map((n) => [n._ts, n.lightH]),
+            ...common,
+          },
+          {
+            name: 'Duration (30d Avg)',
+            type: 'line',
+            yAxisIndex: 0,
+            data: nights.map((n) => [n._ts, n.hours30d]),
+            showSymbol: false,
+            smooth: 0.25,
+            lineStyle: { color: '#ffffff', width: 2 },
+            z: 6,
+          },
+          {
+            name: 'Sleep Score (30d Avg)',
+            type: 'line',
+            yAxisIndex: 1,
+            data: nights.map((n) => [n._ts, n.score30d]),
+            showSymbol: false,
+            smooth: 0.25,
+            lineStyle: { color: '#fbbf24', width: 2, type: 'dashed' },
+            z: 7,
+          },
+        ];
+      } else {
+        document.getElementById('archTitle').textContent = 'Deep % & REM % Sleep Architecture Drift (30-Day Trends)';
+        document.getElementById('archSub').textContent = 'Long-term percentage of total sleep spent in restorative Deep vs. REM stages.';
+
+        yAxes = [
+          {
+            type: 'value',
+            name: 'Stage %',
+            nameTextStyle: { color: '#818cf8', fontSize: 11 },
+            scale: true,
+            axisLabel: { color: '#94a3b8', fontSize: 11, formatter: '{value}%' },
+            splitLine: { lineStyle: { color: 'rgba(51, 65, 85, 0.4)' } },
+          },
+          {
+            type: 'value',
+            name: 'Duration (h)',
+            nameTextStyle: { color: '#94a3b8', fontSize: 11 },
+            scale: true,
+            axisLabel: { color: '#94a3b8', fontSize: 11, formatter: '{value}h' },
+            splitLine: { show: false },
+          },
+        ];
+
+        series = [
+          {
+            name: 'Deep % (30d Avg)',
+            type: 'line',
+            yAxisIndex: 0,
+            data: nights.map((n) => [n._ts, n.deepPct30d]),
+            showSymbol: false,
+            smooth: 0.25,
+            lineStyle: { color: '#818cf8', width: 2.3 },
+          },
+          {
+            name: 'REM % (30d Avg)',
+            type: 'line',
+            yAxisIndex: 0,
+            data: nights.map((n) => [n._ts, n.remPct30d]),
+            showSymbol: false,
+            smooth: 0.25,
+            lineStyle: { color: '#38bdf8', width: 2.3 },
+          },
+          {
+            name: 'Total Sleep (30d Avg)',
+            type: 'line',
+            yAxisIndex: 1,
+            data: nights.map((n) => [n._ts, n.hours30d]),
+            showSymbol: false,
+            smooth: 0.25,
+            lineStyle: { color: '#fbbf24', width: 1.8, type: 'dashed' },
+          },
+        ];
+      }
+
+      archChart.setOption({
+        animation: false,
+        backgroundColor: 'transparent',
+        legend: { top: 0, textStyle: { color: '#94a3b8', fontSize: 11 }, itemWidth: 14, itemHeight: 8 },
+        grid: { left: 56, right: 56, top: 30, bottom: 64 },
+        tooltip: {
+          trigger: 'axis',
+          backgroundColor: 'rgba(15, 23, 42, 0.96)',
+          borderColor: '#334155',
+          textStyle: { color: '#e2e8f0', fontSize: 12 },
+          axisPointer: { type: 'cross', lineStyle: { color: '#64748b' } },
+        },
+        xAxis: {
+          type: 'time',
+          min: minTs,
+          max: maxTs,
+          axisLine: { lineStyle: { color: '#334155' } },
+          axisLabel: { color: '#94a3b8', fontSize: 11 },
+          splitLine: { show: true, lineStyle: { color: 'rgba(51, 65, 85, 0.35)' } },
+        },
+        yAxis: yAxes,
+        dataZoom: [insideZoom, sliderZoom],
+        series,
+      }, { notMerge: true });
+    }
+
+    function renderDoseChart(vis) {
+      const cfgMap = {
+        stress: { label: 'Overnight Sleep Stress', binSize: 3, fmt: (v) => `${v}`, minBin: 6, maxBin: 38 },
+        bedHour: { label: 'Bedtime (Clock)', binSize: 0.5, fmt: (v) => fmtClock(v), minBin: 21, maxBin: 26.5 },
+        hours: { label: 'Sleep Duration (h)', binSize: 0.5, fmt: (v) => `${v.toFixed(1)}h`, minBin: 5, maxBin: 10 },
+        deepH: { label: 'Deep Sleep (h)', binSize: 0.25, fmt: (v) => `${v.toFixed(2)}h`, minBin: 0.25, maxBin: 2.5 },
+      };
+      const cfg = cfgMap[doseMetric];
+
+      const pairs = [];
+      for (const n of vis) {
+        const x = n[doseMetric];
+        const y = n.hrvAvg;
+        if (x != null && y != null && x >= cfg.minBin - cfg.binSize && x <= cfg.maxBin + cfg.binSize) {
+          pairs.push([x, y, n.date]);
+        }
+      }
+
+      const r = pearson(pairs.map((p) => [p[0], p[1]]));
+      document.getElementById('doseCorrTag').textContent =
+        r != null ? `r = ${r >= 0 ? '+' : ''}${r.toFixed(2)} (${pairs.length} nights)` : `${pairs.length} nights`;
+
+      // Bin values for clean dose-response curve
+      const bins = new Map();
+      for (const [x, y] of pairs) {
+        const b = Math.round(x / cfg.binSize) * cfg.binSize;
+        if (!bins.has(b)) bins.set(b, []);
+        bins.get(b).push(y);
+      }
+      const binKeys = [...bins.keys()].sort((a, b) => a - b);
+      const meanCurve = [];
+      const q25Curve = [];
+      const q75Curve = [];
+      for (const b of binKeys) {
+        const arr = bins.get(b).sort((a, c) => a - c);
+        if (arr.length < 6) continue;
+        const m = arr.reduce((s, v) => s + v, 0) / arr.length;
+        meanCurve.push([b, Number(m.toFixed(1)), arr.length]);
+        q25Curve.push([b, Number(percentile(arr, 0.25).toFixed(1))]);
+        q75Curve.push([b, Number(percentile(arr, 0.75).toFixed(1))]);
+      }
+
+      doseChart.setOption({
+        animation: false,
+        backgroundColor: 'transparent',
+        grid: { left: 48, right: 20, top: 18, bottom: 40 },
+        tooltip: {
+          trigger: 'item',
+          backgroundColor: 'rgba(15, 23, 42, 0.96)',
+          borderColor: '#334155',
+          textStyle: { color: '#e2e8f0', fontSize: 12 },
+          formatter: (p) => {
+            if (p.seriesName === 'Binned Mean HRV') {
+              return `<strong>${cfg.label}: ~${cfg.fmt(p.value[0])}</strong><br/>Mean HRV: <strong>${p.value[1]} ms</strong> (n=${p.value[2]} nights)`;
+            }
+            return `${p.value[2] || ''}<br/>${cfg.label}: <strong>${cfg.fmt(p.value[0])}</strong><br/>HRV: <strong>${p.value[1]} ms</strong>`;
+          },
+        },
+        xAxis: {
+          type: 'value',
+          scale: true,
+          name: cfg.label,
+          nameLocation: 'middle',
+          nameGap: 24,
+          nameTextStyle: { color: '#94a3b8', fontSize: 11 },
+          axisLine: { lineStyle: { color: '#334155' } },
+          axisLabel: { color: '#94a3b8', fontSize: 11, formatter: (v) => cfg.fmt(v) },
+          splitLine: { lineStyle: { color: 'rgba(51, 65, 85, 0.35)' } },
+        },
+        yAxis: {
+          type: 'value',
+          scale: true,
+          name: 'Morning HRV (ms)',
+          nameTextStyle: { color: '#34d399', fontSize: 11 },
+          axisLabel: { color: '#94a3b8', fontSize: 11 },
+          splitLine: { lineStyle: { color: 'rgba(51, 65, 85, 0.4)' } },
+        },
+        series: [
+          {
+            name: 'Individual Nights',
+            type: 'scatter',
+            symbolSize: 4,
+            itemStyle: { color: 'rgba(56, 189, 248, 0.25)' },
+            data: pairs,
+            z: 2,
+          },
+          {
+            name: '75th Percentile',
+            type: 'line',
+            data: q75Curve,
+            showSymbol: false,
+            smooth: 0.3,
+            lineStyle: { color: 'rgba(52, 211, 153, 0.35)', width: 1.2, type: 'dashed' },
+            z: 3,
+          },
+          {
+            name: '25th Percentile',
+            type: 'line',
+            data: q25Curve,
+            showSymbol: false,
+            smooth: 0.3,
+            lineStyle: { color: 'rgba(52, 211, 153, 0.35)', width: 1.2, type: 'dashed' },
+            z: 3,
+          },
+          {
+            name: 'Binned Mean HRV',
+            type: 'line',
+            data: meanCurve,
+            symbolSize: 7,
+            smooth: 0.25,
+            lineStyle: { color: '#34d399', width: 3 },
+            itemStyle: { color: '#34d399', borderColor: '#0b0f17', borderWidth: 1.5 },
+            z: 5,
+          },
+        ],
+      }, { notMerge: true });
+    }
+
+    function renderYoyChart() {
+      const palette = ['#64748b', '#818cf8', '#38bdf8', '#34d399', '#fb7185'];
+      const yearSet = new Set(nights.map((n) => Number(n.date.slice(0, 4))).filter((y) => y > 2000));
+      const years = [...yearSet].sort((a, b) => a - b).slice(-5);
+      const latestYr = years[years.length - 1];
+      const isClock = yoyMetric === 'bedHour';
+
+      const series = years.map((yr, idx) => {
+        const color = yr === latestYr ? '#fb7185' : palette[idx % (palette.length - 1)];
+        const monthly = Array.from({ length: 12 }, () => []);
+        for (const n of nights) {
+          if (Number(n.date.slice(0, 4)) !== yr) continue;
+          const m = Number(n.date.slice(5, 7)) - 1;
+          if (n[yoyMetric] != null) monthly[m].push(n[yoyMetric]);
+        }
+        const vals = monthly.map((arr) => (arr.length >= 3 ? Number((arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(2)) : null));
+        const isLatest = yr === latestYr;
+        return {
+          name: String(yr),
+          type: 'line',
+          data: vals,
+          smooth: 0.25,
+          symbolSize: isLatest ? 7 : 4,
+          lineStyle: {
+            color,
+            width: isLatest ? 3.2 : 1.6,
+            opacity: isLatest ? 1 : 0.65,
+          },
+          itemStyle: { color },
+          z: isLatest ? 10 : 3,
+        };
+      });
+
+      yoyChart.setOption({
+        animation: false,
+        backgroundColor: 'transparent',
+        legend: { top: 0, textStyle: { color: '#94a3b8', fontSize: 11 } },
+        grid: { left: 52, right: 16, top: 30, bottom: 28 },
+        tooltip: {
+          trigger: 'axis',
+          backgroundColor: 'rgba(15, 23, 42, 0.96)',
+          borderColor: '#334155',
+          textStyle: { color: '#e2e8f0', fontSize: 12 },
+          valueFormatter: (v) => {
+            if (v == null) return '—';
+            if (isClock) return fmtClock(v);
+            if (yoyMetric === 'hours') return `${v.toFixed(2)}h`;
+            if (yoyMetric === 'hrvAvg') return `${v.toFixed(1)} ms`;
+            return v.toFixed(1);
+          },
+        },
+        xAxis: {
+          type: 'category',
+          data: MONTHS,
+          axisLine: { lineStyle: { color: '#334155' } },
+          axisLabel: { color: '#94a3b8', fontSize: 11 },
+        },
+        yAxis: {
+          type: 'value',
+          scale: true,
+          inverse: isClock,
+          axisLabel: {
+            color: '#94a3b8',
+            fontSize: 11,
+            formatter: (v) => (isClock ? fmtClock(v) : yoyMetric === 'hours' ? `${v}h` : `${v}`),
+          },
+          splitLine: { lineStyle: { color: 'rgba(51, 65, 85, 0.4)' } },
+        },
+        series,
+      }, { notMerge: true });
+    }
+
+    function renderDowChart(vis) {
+      const buckets = Array.from({ length: 7 }, () => ({ hrs: [], hrv: [], stress: [], bed: [], wake: [] }));
+      for (const n of vis) {
+        const b = buckets[n.dow];
+        if (n.hours != null) b.hrs.push(n.hours);
+        if (n.hrvAvg != null) b.hrv.push(n.hrvAvg);
+        if (n.stress != null) b.stress.push(n.stress);
+        if (n.bedHour != null) b.bed.push(n.bedHour);
+        if (n.wakeHour != null) b.wake.push(n.wakeHour);
+      }
+
+      const hrsArr = buckets.map((b) => (b.hrs.length ? Number(avg(b.hrs).toFixed(2)) : null));
+      const hrvArr = buckets.map((b) => (b.hrv.length ? Number(avg(b.hrv).toFixed(1)) : null));
+      const bedArr = buckets.map((b) => (b.bed.length ? avg(b.bed) : null));
+      const wakeArr = buckets.map((b) => (b.wake.length ? avg(b.wake) : null));
+
+      // Best & worst HRV day
+      const validDays = hrvArr.map((v, i) => ({ v, day: DOW_LABELS[i] })).filter((x) => x.v != null);
+      if (validDays.length >= 2) {
+        validDays.sort((a, b) => b.v - a.v);
+        document.getElementById('dowSummaryTag').textContent =
+          `Best HRV: ${validDays[0].day} (${validDays[0].v} ms) · Lowest: ${validDays[validDays.length - 1].day} (${validDays[validDays.length - 1].v} ms)`;
+      }
+
+      dowChart.setOption({
+        animation: false,
+        backgroundColor: 'transparent',
+        legend: { top: 0, textStyle: { color: '#94a3b8', fontSize: 11 } },
+        grid: { left: 52, right: 56, top: 32, bottom: 28 },
+        tooltip: {
+          trigger: 'axis',
+          backgroundColor: 'rgba(15, 23, 42, 0.96)',
+          borderColor: '#334155',
+          textStyle: { color: '#e2e8f0', fontSize: 12 },
+          formatter: (params) => {
+            if (!params || !params.length) return '';
+            const idx = params[0].dataIndex;
+            const b = buckets[idx];
+            return `
+              <div style="font-weight:700;margin-bottom:4px;">${DOW_LABELS[idx]} morning (n=${b.hrs.length})</div>
+              <div>Avg Sleep: <strong>${hrsArr[idx] ?? '—'} h</strong></div>
+              <div>Avg Window: <strong>${fmtClock(bedArr[idx])} → ${fmtClock(wakeArr[idx])}</strong></div>
+              <div>Avg Stress: <strong>${b.stress.length ? avg(b.stress).toFixed(1) : '—'}</strong></div>
+              <div style="color:#6ee7b7;">Avg Morning HRV: <strong>${hrvArr[idx] != null ? hrvArr[idx] + ' ms' : '—'}</strong></div>
+            `;
+          },
+        },
+        xAxis: {
+          type: 'category',
+          data: DOW_LABELS,
+          axisLine: { lineStyle: { color: '#334155' } },
+          axisLabel: { color: '#cbd5e1', fontSize: 12, fontWeight: 600 },
+        },
+        yAxis: [
+          {
+            type: 'value',
+            name: 'Sleep (h)',
+            nameTextStyle: { color: '#818cf8', fontSize: 11 },
+            min: 6,
+            max: 9,
+            axisLabel: { color: '#94a3b8', fontSize: 11, formatter: '{value}h' },
+            splitLine: { lineStyle: { color: 'rgba(51, 65, 85, 0.4)' } },
+          },
+          {
+            type: 'value',
+            name: 'Morning HRV (ms)',
+            nameTextStyle: { color: '#34d399', fontSize: 11 },
+            scale: true,
+            axisLabel: { color: '#94a3b8', fontSize: 11 },
+            splitLine: { show: false },
+          },
+        ],
+        series: [
+          {
+            name: 'Avg Sleep Duration (h)',
+            type: 'bar',
+            yAxisIndex: 0,
+            barMaxWidth: 44,
+            itemStyle: { color: 'rgba(129, 140, 248, 0.55)', borderColor: '#818cf8', borderRadius: [5, 5, 0, 0] },
+            data: hrsArr,
+          },
+          {
+            name: 'Avg Morning HRV (ms)',
+            type: 'line',
+            yAxisIndex: 1,
+            symbolSize: 8,
+            smooth: 0.2,
+            lineStyle: { color: '#34d399', width: 2.6 },
+            itemStyle: { color: '#34d399', borderColor: '#0b0f17', borderWidth: 1.5 },
+            data: hrvArr,
+          },
+        ],
+      }, { notMerge: true });
+    }
+
+    function updateKpisAndWindowCharts() {
+      const vis = getVisibleNights();
+      const s = payload.summary;
+      const dur = avg(vis.map((n) => n.hours));
+      const score = avg(vis.map((n) => n.score));
+      const stress = avg(vis.map((n) => n.stress));
+      const deepPct = avg(vis.map((n) => n.deepPct));
+      const remPct = avg(vis.map((n) => n.remPct));
+      const eff = avg(vis.map((n) => n.efficiency));
+      const bed = avg(vis.map((n) => n.bedHour));
+      const wake = avg(vis.map((n) => n.wakeHour));
+
+      document.getElementById('kpiNights').textContent = `${vis.length.toLocaleString()} nights`;
+      document.getElementById('kpiDur').textContent = dur != null ? dur.toFixed(2) : '—';
+      if (dur != null && s.avgHours != null) {
+        const dMin = Math.round((dur - s.avgHours) * 60);
+        const el = document.getElementById('kpiDurDelta');
+        el.textContent = `${dMin >= 0 ? '+' : ''}${dMin}m vs 5Y`;
+        el.style.color = dMin >= 0 ? '#6ee7b7' : '#fda4af';
+      }
+      document.getElementById('kpiStages').textContent =
+        deepPct != null && remPct != null ? `Deep ${deepPct.toFixed(1)}% · REM ${remPct.toFixed(1)}%` : '—';
+
+      document.getElementById('kpiScore').textContent = score != null ? score.toFixed(1) : '—';
+      document.getElementById('kpiEff').textContent = eff != null ? `${eff.toFixed(1)}% efficiency` : '—';
+      if (stress != null && s.avgStress != null) {
+        const ds = stress - s.avgStress;
+        const el = document.getElementById('kpiStressDelta');
+        el.textContent = `Stress ${stress.toFixed(1)} (${ds >= 0 ? '+' : ''}${ds.toFixed(1)})`;
+        el.style.color = ds <= 0 ? '#6ee7b7' : '#fda4af';
+      }
+      const avgHr = avg(vis.map((n) => n.avgHr));
+      const avgResp = avg(vis.map((n) => n.resp));
+      document.getElementById('kpiStressSub').textContent =
+        `Overnight HR ${avgHr != null ? avgHr.toFixed(1) + ' bpm' : '—'} · Resp ${avgResp != null ? avgResp.toFixed(1) + ' brpm' : '—'}`;
+
+      document.getElementById('kpiClock').textContent = `${fmtClock(bed)} → ${fmtClock(wake)}`;
+      const wkMids = vis.filter((n) => n.midHour != null && n.dow <= 4).map((n) => n.midHour);
+      const weMids = vis.filter((n) => n.midHour != null && n.dow >= 5).map((n) => n.midHour);
+      const jetlag = wkMids.length && weMids.length ? Math.round((avg(weMids) - avg(wkMids)) * 60) : null;
+      document.getElementById('kpiJetlag').textContent = jetlag != null ? `Jetlag ${jetlag >= 0 ? '+' : ''}${jetlag}m` : '';
+      document.getElementById('kpiClockSub').textContent =
+        jetlag != null ? `Weekend midpoint shifts ${Math.abs(jetlag)}m ${jetlag >= 0 ? 'later' : 'earlier'}` : '—';
+
+      // Strongest HRV driver in window
+      const candidates = [
+        { name: 'Sleep Stress', key: 'stress' },
+        { name: 'Bedtime', key: 'bedHour' },
+        { name: 'Duration', key: 'hours' },
+        { name: 'Deep Sleep', key: 'deepH' },
+      ].map((c) => {
+        const pairs = vis.filter((n) => n[c.key] != null && n.hrvAvg != null).map((n) => [n[c.key], n.hrvAvg]);
+        return { ...c, r: pearson(pairs) };
+      }).filter((c) => c.r != null);
+
+      if (candidates.length) {
+        candidates.sort((a, b) => Math.abs(b.r) - Math.abs(a.r));
+        const top = candidates[0];
+        document.getElementById('kpiCorrVal').textContent = `${top.r >= 0 ? '+' : ''}${top.r.toFixed(2)}`;
+        document.getElementById('kpiCorrLabel').textContent = `r (${top.name})`;
+      } else {
+        document.getElementById('kpiCorrVal').textContent = '—';
+        document.getElementById('kpiCorrLabel').textContent = '';
+      }
+
+      const spanDays = Math.round((curEndTs - curStartTs) / DAY_MS);
+      document.getElementById('kpiSpan').textContent = `${spanDays.toLocaleString()} days`;
+      document.getElementById('kpiWindowSub').textContent = `${fmtIso(curStartTs)} → ${fmtIso(curEndTs)}`;
+
+      renderDoseChart(vis);
+      renderDowChart(vis);
+    }
+
+    function getZoomBounds(chart) {
+      const opt = chart.getOption();
+      const dz = opt && opt.dataZoom && opt.dataZoom[0];
+      if (!dz) return [curStartTs, curEndTs];
+      let s = dz.startValue != null ? dz.startValue : minTs + (dz.start / 100) * (maxTs - minTs);
+      let e = dz.endValue != null ? dz.endValue : minTs + (dz.end / 100) * (maxTs - minTs);
+      return [Math.max(minTs, Math.round(s)), Math.min(maxTs, Math.round(e))];
+    }
+
+    function syncZoomFrom(src, dst) {
+      if (isSyncing) return;
+      const [s, e] = getZoomBounds(src);
+      if (Number.isNaN(s) || Number.isNaN(e) || e <= s) return;
+      curStartTs = s;
+      curEndTs = e;
+      isSyncing = true;
+      dst.dispatchAction({ type: 'dataZoom', startValue: s, endValue: e });
+      setTimeout(() => { isSyncing = false; }, 15);
+      document.querySelectorAll('#presetGroup .btn').forEach((b) => b.classList.remove('active'));
+      updateKpisAndWindowCharts();
+    }
+
+    function setZoomRange(s, e, presetKey) {
+      curStartTs = Math.max(minTs, s);
+      curEndTs = Math.min(maxTs, e);
+      document.querySelectorAll('#presetGroup .btn').forEach((b) => b.classList.remove('active'));
+      if (presetKey) {
+        const btn = document.querySelector(`#presetGroup .btn[data-range="${presetKey}"]`);
+        if (btn) btn.classList.add('active');
+      }
+      isSyncing = true;
+      renderCircadianChart();
+      renderArchChart();
+      setTimeout(() => { isSyncing = false; }, 20);
+      updateKpisAndWindowCharts();
+    }
+
+    async function loadSleep(preserveZoom = false) {
+      const res = await fetch('/api/sleep');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      payload = await res.json();
+      nights = (payload.nights || []).map((n) => ({ ...n, _ts: parseLocalDate(n.date) }));
+      if (!nights.length) throw new Error('No sleep records found in SQLite.');
+
+      minTs = nights[0]._ts - DAY_MS;
+      maxTs = nights[nights.length - 1]._ts + DAY_MS;
+      if (!preserveZoom) {
+        curStartTs = minTs;
+        curEndTs = maxTs;
+      }
+      updateDbBadge(payload.dbStats);
+    }
+
+    async function runSync(force = false) {
+      const btn = document.getElementById('syncBtn');
+      btn.disabled = true;
+      btn.textContent = 'Syncing…';
+      try {
+        const res = await fetch(`/api/sync?force=${force ? '1' : '0'}`, { method: 'POST' });
+        const data = await res.json();
+        if (data.dbStats) updateDbBadge(data.dbStats);
+        if (!data.skipped) {
+          await loadSleep(true);
+          renderAll();
+        }
+      } catch (e) {
+        console.error(e);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sync New';
+      }
+    }
+
+    function renderAll() {
+      isSyncing = true;
+      renderCircadianChart();
+      renderArchChart();
+      setTimeout(() => { isSyncing = false; }, 20);
+      renderYoyChart();
+      updateKpisAndWindowCharts();
+    }
+
+    async function init() {
+      try {
+        await loadSleep(false);
+      } catch (e) {
+        const b = document.getElementById('errorBanner');
+        b.style.display = 'block';
+        b.textContent = `Could not load sleep data: ${e.message}`;
+        return;
+      }
+
+      circadianChart = echarts.init(document.getElementById('circadianChart'));
+      archChart = echarts.init(document.getElementById('archChart'));
+      doseChart = echarts.init(document.getElementById('doseChart'));
+      yoyChart = echarts.init(document.getElementById('yoyChart'));
+      dowChart = echarts.init(document.getElementById('dowChart'));
+
+      echarts.connect([circadianChart, archChart]);
+
+      renderAll();
+      runSync(false);
+
+      circadianChart.on('datazoom', () => syncZoomFrom(circadianChart, archChart));
+      archChart.on('datazoom', () => syncZoomFrom(archChart, circadianChart));
+
+      document.querySelectorAll('#presetGroup .btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const r = btn.dataset.range;
+          if (r === 'all') setZoomRange(minTs, maxTs, 'all');
+          else setZoomRange(maxTs - Number(r) * DAY_MS, maxTs, r);
+        });
+      });
+
+      document.getElementById('resetBtn').addEventListener('click', () => setZoomRange(minTs, maxTs, 'all'));
+      document.getElementById('syncBtn').addEventListener('click', () => runSync(true));
+
+      document.querySelectorAll('#ribbonColorTabs .pill-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('#ribbonColorTabs .pill-tab').forEach((t) => t.classList.remove('active'));
+          tab.classList.add('active');
+          ribbonColorMode = tab.dataset.mode;
+          isSyncing = true;
+          renderCircadianChart();
+          setTimeout(() => { isSyncing = false; }, 15);
+        });
+      });
+
+      document.querySelectorAll('#archModeTabs .pill-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('#archModeTabs .pill-tab').forEach((t) => t.classList.remove('active'));
+          tab.classList.add('active');
+          archMode = tab.dataset.mode;
+          isSyncing = true;
+          renderArchChart();
+          setTimeout(() => { isSyncing = false; }, 15);
+        });
+      });
+
+      document.querySelectorAll('#doseTabs .pill-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('#doseTabs .pill-tab').forEach((t) => t.classList.remove('active'));
+          tab.classList.add('active');
+          doseMetric = tab.dataset.x;
+          renderDoseChart(getVisibleNights());
+        });
+      });
+
+      document.querySelectorAll('#yoyTabs .pill-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('#yoyTabs .pill-tab').forEach((t) => t.classList.remove('active'));
+          tab.classList.add('active');
+          yoyMetric = tab.dataset.metric;
+          renderYoyChart();
+        });
+      });
+
+      window.addEventListener('resize', () => {
+        [circadianChart, archChart, doseChart, yoyChart, dowChart].forEach((c) => c && c.resize());
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Garmin Wrapped — Year in Review</title>
+  <script src="/static/echarts.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #111827;
+      --panel-2: #161f31;
+      --border: #233047;
+      --text: #e5edf8;
+      --muted: #8ea0bc;
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --orange: #fb923c;
+      --rose: #fb7185;
+      --violet: #a78bfa;
+      --pink: #f472b6;
+      --lime: #a3e635;
+      --accent: #60a5fa;
+      --hero-g1: #064e3b;
+      --hero-g2: #1e3a8a;
+      --hero-g3: #581c87;
+      --hero-accent: #34d399;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      max-width: 1680px;
+      margin: 0 auto;
+      padding: 14px 18px 36px;
+      gap: 14px;
+    }
+
+    /* Shared Top Navigation */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .title-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .title { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
+
+    .nav-tabs {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+
+    .nav-tab {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 7px;
+      transition: all 0.14s ease;
+    }
+
+    .nav-tab:hover { color: var(--text); background: var(--panel-2); }
+    .nav-tab.active {
+      background: linear-gradient(135deg, #db2777, #7c3aed);
+      color: #ffffff;
+    }
+
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .year-pills {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+      flex-wrap: wrap;
+    }
+
+    .year-pill {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      border-radius: 7px;
+      padding: 6px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      font-variant-numeric: tabular-nums;
+    }
+    .year-pill:hover { color: var(--text); background: var(--panel-2); }
+    .year-pill.active {
+      background: #ffffff;
+      color: #0b0f17;
+      box-shadow: 0 2px 10px rgba(255, 255, 255, 0.18);
+    }
+
+    .btn-play {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: linear-gradient(135deg, #10b981, #38bdf8);
+      color: #04131c;
+      border: none;
+      border-radius: 999px;
+      padding: 7px 16px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      letter-spacing: 0.01em;
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .btn-play:hover { transform: translateY(-1px); filter: brightness(1.08); }
+
+    /* Hero Wrapped Banner */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      border-radius: 18px;
+      padding: 28px 30px 24px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background:
+        radial-gradient(circle at 12% 18%, var(--hero-g1), transparent 52%),
+        radial-gradient(circle at 86% 22%, var(--hero-g3), transparent 50%),
+        radial-gradient(circle at 52% 105%, var(--hero-g2), transparent 55%),
+        #0f172a;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr);
+      gap: 24px;
+      align-items: center;
+      transition: background 0.4s ease;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--hero-accent);
+      margin-bottom: 8px;
+    }
+
+    .hero-year {
+      font-size: clamp(36px, 4.8vw, 56px);
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      line-height: 0.98;
+      margin-bottom: 10px;
+      background: linear-gradient(95deg, #ffffff 10%, rgba(255, 255, 255, 0.78) 95%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-persona {
+      font-size: clamp(19px, 2.2vw, 25px);
+      font-weight: 800;
+      color: var(--hero-accent);
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    .hero-desc {
+      font-size: 14px;
+      color: rgba(229, 237, 248, 0.88);
+      max-width: 620px;
+      line-height: 1.5;
+      margin-bottom: 14px;
+    }
+
+    .trait-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .trait-pill {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(11, 15, 23, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #f8fafc;
+      backdrop-filter: blur(8px);
+    }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .hero-stat {
+      background: rgba(11, 15, 23, 0.58);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      border-radius: 13px;
+      padding: 13px 15px;
+      backdrop-filter: blur(10px);
+    }
+
+    .hero-stat-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(226, 232, 240, 0.7);
+      margin-bottom: 4px;
+    }
+
+    .hero-stat-val {
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+    }
+
+    .hero-stat-sub {
+      font-size: 11.5px;
+      color: rgba(226, 232, 240, 0.72);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Section Headings */
+    .sec-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 2px 4px;
+    }
+
+    .sec-title {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+    }
+
+    .sec-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Award Cards Grid */
+    .awards-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 11px;
+    }
+
+    .award-card {
+      position: relative;
+      overflow: hidden;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .award-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+
+    .award-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+    }
+
+    .award-tag {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .award-date {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+      text-transform: none;
+    }
+
+    .award-big {
+      font-size: 27px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.08;
+      color: #ffffff;
+    }
+
+    .award-unit {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-left: 3px;
+    }
+
+    .award-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .award-detail {
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.4;
+      margin-top: auto;
+    }
+
+    /* Most Interesting Workout Cinema Panel */
+    .spotlight-wrap {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 11px;
+    }
+
+    .spotlight-main {
+      position: relative;
+      overflow: hidden;
+      border-radius: 16px;
+      padding: 20px 22px;
+      background:
+        radial-gradient(circle at 92% 15%, rgba(244, 114, 182, 0.22), transparent 50%),
+        radial-gradient(circle at 10% 90%, rgba(56, 189, 248, 0.16), transparent 52%),
+        var(--panel);
+      border: 1px solid rgba(244, 114, 182, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .spotlight-badge {
+      display: inline-flex;
+      align-self: flex-start;
+      align-items: center;
+      gap: 6px;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(244, 114, 182, 0.16);
+      border: 1px solid rgba(244, 114, 182, 0.42);
+      color: #f9a8d4;
+    }
+
+    .spotlight-name {
+      font-size: clamp(21px, 2.3vw, 28px);
+      font-weight: 900;
+      letter-spacing: -0.025em;
+      color: #ffffff;
+    }
+
+    .spotlight-why {
+      font-size: 13px;
+      color: #fbcfe8;
+      font-weight: 600;
+    }
+
+    .spotlight-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .spot-chip {
+      background: rgba(11, 15, 23, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 11px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .spot-chip-k {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .spot-chip-v {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .runner-ups {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .runner-card {
+      flex: 1;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .runner-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--cyan);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .runner-name {
+      font-size: 15px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .runner-meta {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    /* Two-Column Panels */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .panel-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .pill-tabs {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .pill-tab {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill-tab:hover { color: var(--text); background: var(--panel-2); }
+    .pill-tab.active { background: #1e3a8a; color: #fff; }
+
+    /* Top Sports Ranked List */
+    .sports-list {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .sport-row {
+      display: grid;
+      grid-template-columns: 32px 1fr auto;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .sport-rank {
+      font-size: 18px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      color: rgba(142, 160, 188, 0.55);
+    }
+
+    .sport-row:first-child .sport-rank { color: var(--emerald); }
+
+    .sport-name {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .sport-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .sport-bar-bg {
+      height: 7px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .sport-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .sport-hrs {
+      font-size: 14px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      color: var(--text);
+    }
+
+    /* Passport Pills */
+    .passport-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .stamp {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .stamp.home {
+      border-color: rgba(52, 211, 153, 0.45);
+      background: rgba(16, 185, 129, 0.12);
+      color: #a7f3d0;
+    }
+
+    .stamp-cnt {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(11, 15, 23, 0.7);
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Fun Facts */
+    .facts-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .fact-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .fact-tag {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--amber);
+      margin-bottom: 2px;
+    }
+
+    .fact-text {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .fact-stat {
+      font-size: 18px;
+      font-weight: 900;
+      color: #ffffff;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Story Mode Modal (Spotify Wrapped Interactive Reel) */
+    .story-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgba(5, 8, 15, 0.92);
+      backdrop-filter: blur(14px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .story-overlay.open { display: flex; }
+
+    .story-phone {
+      position: relative;
+      width: min(460px, 95vw);
+      min-height: 600px;
+      max-height: 90vh;
+      border-radius: 26px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.7);
+      display: flex;
+      flex-direction: column;
+      padding: 18px 24px 24px;
+      color: #ffffff;
+      user-select: none;
+    }
+
+    .story-progress {
+      display: flex;
+      gap: 5px;
+      margin-bottom: 14px;
+    }
+
+    .story-seg {
+      flex: 1;
+      height: 3.5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.25);
+      overflow: hidden;
+    }
+
+    .story-seg-fill {
+      height: 100%;
+      width: 0%;
+      background: #ffffff;
+      border-radius: 999px;
+    }
+
+    .story-seg.done .story-seg-fill { width: 100%; }
+    .story-seg.active .story-seg-fill { width: 100%; transition: width 0.25s ease; }
+
+    .story-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.9;
+      margin-bottom: 18px;
+    }
+
+    .story-close {
+      background: rgba(0, 0, 0, 0.35);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .story-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 14px;
+      animation: slideFade 0.26s ease;
+    }
+
+    @keyframes slideFade {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .story-kicker {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      opacity: 0.85;
+    }
+
+    .story-headline {
+      font-size: 40px;
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      line-height: 1.02;
+    }
+
+    .story-body {
+      font-size: 15px;
+      line-height: 1.5;
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    .story-box {
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: block;
+      font-size: 13.5px;
+      line-height: 1.55;
+    }
+
+    .story-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .story-btn {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      color: #fff;
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .story-btn:hover { background: rgba(255, 255, 255, 0.26); }
+    .story-btn.primary { background: #ffffff; color: #0b0f17; }
+
+    .footnote {
+      font-size: 11.5px;
+      color: var(--muted);
+      text-align: center;
+      padding-top: 6px;
+    }
+
+    @media (max-width: 1200px) {
+      .awards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .hero, .spotlight-wrap, .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .awards-grid { grid-template-columns: 1fr; }
+      .hero-stats { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="title-group">
+        <span class="title">Garmin Studio</span>
+        <nav class="nav-tabs" aria-label="Primary pages">
+          <a class="nav-tab" href="/">RHR &amp; HRV</a>
+          <a class="nav-tab" href="/sleep">Sleep Studio</a>
+          <a class="nav-tab" href="/activities">Activities Lab</a>
+          <a class="nav-tab" href="/vo2max">VO2 Max</a>
+          <a class="nav-tab active" href="/wrapped">Wrapped</a>
+        </nav>
+      </div>
+
+      <div class="controls">
+        <div class="year-pills" id="yearPills"></div>
+        <button class="btn-play" id="playStoryBtn">▶ Play Story Mode</button>
+      </div>
+    </header>
+
+    <!-- Hero Wrapped Cover -->
+    <section class="hero" id="heroBanner">
+      <div>
+        <div class="hero-eyebrow" id="heroEyebrow">GARMIN WRAPPED</div>
+        <div class="hero-year" id="heroYear">Loading…</div>
+        <div class="hero-persona" id="heroPersona"></div>
+        <div class="hero-desc" id="heroDesc"></div>
+        <div class="trait-row" id="heroTraits"></div>
+      </div>
+      <div class="hero-stats" id="heroStats"></div>
+    </section>
+
+    <!-- Headline Awards Bento -->
+    <div class="sec-head">
+      <div class="sec-title">Superlatives &amp; Peak Moments</div>
+      <div class="sec-sub" id="awardsSub">Your biggest days, fastest splits, wildest sleep nights, and physiological extremes</div>
+    </div>
+    <section class="awards-grid" id="awardsGrid"></section>
+
+    <!-- Most Interesting Workout Spotlight -->
+    <div class="sec-head">
+      <div class="sec-title">Most Interesting Workouts</div>
+      <div class="sec-sub">Ranked by rarity, travel location, elevation, endurance effort, and training load</div>
+    </div>
+    <section class="spotlight-wrap" id="spotlightWrap"></section>
+
+    <!-- Top Sports + Monthly Rhythm -->
+    <section class="grid-2">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Your Top Sports Lineup</div>
+            <div class="panel-sub">Your most-played movement disciplines by total hours logged</div>
+          </div>
+        </div>
+        <div class="sports-list" id="sportsList"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Monthly Energy Rhythm</div>
+            <div class="panel-sub" id="rhythmSub">How your effort rose and fell from Jan → Dec</div>
+          </div>
+          <div class="pill-tabs" id="rhythmTabs">
+            <button class="pill-tab active" data-metric="workoutHours">Workout Hrs</button>
+            <button class="pill-tab" data-metric="steps">Steps</button>
+            <button class="pill-tab" data-metric="avgHrv">Avg HRV</button>
+          </div>
+        </div>
+        <div id="rhythmChart" style="width: 100%; height: 245px;"></div>
+      </div>
+    </section>
+
+    <!-- Passport + Fun Equivalents -->
+    <section class="grid-2">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title" id="passportTitle">Training Passport</div>
+            <div class="panel-sub" id="passportSub">Every city, county, and destination where you pressed Start</div>
+          </div>
+        </div>
+        <div class="passport-grid" id="passportGrid"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Wait, You Did WHAT?!</div>
+            <div class="panel-sub">Your year translated into real-world equivalents</div>
+          </div>
+        </div>
+        <div class="facts-list" id="factsList"></div>
+      </div>
+    </section>
+
+    <div class="footnote">
+      Computed locally from <code>data/garmin.db</code> across your daily summaries, sleep sessions, activities, and VO2 Max history. Press <strong>Play Story Mode</strong> for a tap-through Spotify-Wrapped-style reel.
+    </div>
+  </div>
+
+  <!-- Interactive Story Mode Overlay -->
+  <div class="story-overlay" id="storyOverlay" role="dialog" aria-modal="true" aria-label="Garmin Wrapped Story Mode">
+    <div class="story-phone" id="storyPhone">
+      <div class="story-progress" id="storyProgress"></div>
+      <div class="story-topbar">
+        <span id="storyTopLabel">GARMIN WRAPPED</span>
+        <button class="story-close" id="storyCloseBtn">✕ Close</button>
+      </div>
+      <div class="story-content" id="storyContent"></div>
+      <div class="story-nav">
+        <button class="story-btn" id="storyPrevBtn">← Back</button>
+        <span id="storyCounter" style="font-size:12px;font-weight:700;opacity:0.8;">1 / 8</span>
+        <button class="story-btn primary" id="storyNextBtn">Next →</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    // Distinct Wrapped album-cover palettes by year index
+    const YEAR_THEMES = [
+      { g1: '#059669', g2: '#0284c7', g3: '#7c3aed', accent: '#34d399' },
+      { g1: '#db2777', g2: '#4f46e5', g3: '#d97706', accent: '#f472b6' },
+      { g1: '#0891b2', g2: '#1d4ed8', g3: '#059669', accent: '#38bdf8' },
+      { g1: '#ea580c', g2: '#be185d', g3: '#6d28d9', accent: '#fbbf24' },
+      { g1: '#65a30d', g2: '#0d9488', g3: '#2563eb', accent: '#a3e635' },
+      { g1: '#7c3aed', g2: '#db2777', g3: '#0284c7', accent: '#c084fc' },
+    ];
+
+    const SPORT_GRADIENTS = [
+      'linear-gradient(90deg, #10b981, #38bdf8)',
+      'linear-gradient(90deg, #a78bfa, #f472b6)',
+      'linear-gradient(90deg, #fbbf24, #fb923c)',
+      'linear-gradient(90deg, #38bdf8, #818cf8)',
+      'linear-gradient(90deg, #fb7185, #f472b6)',
+    ];
+
+    let payload = null;
+    let activeScope = null;
+    let rhythmMetric = 'workoutHours';
+    let storySlides = [];
+    let storyIdx = 0;
+
+    const rhythmChart = echarts.init(document.getElementById('rhythmChart'), null, { renderer: 'canvas' });
+
+    function fmtDate(ds) {
+      if (!ds) return '--';
+      const d = new Date(ds + 'T12:00:00Z');
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+    }
+
+    function fmtHoursHm(hrs) {
+      if (hrs == null) return '--';
+      const totalMin = Math.round(hrs * 60);
+      const h = Math.floor(totalMin / 60);
+      const m = totalMin % 60;
+      return `${h}h ${String(m).padStart(2, '0')}m`;
+    }
+
+    function fmtNum(n) {
+      return n != null ? Number(n).toLocaleString('en-US') : '--';
+    }
+
+    function esc(str) {
+      return String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function applyTheme(scope) {
+      const idx = scope === 'all' ? YEAR_THEMES.length - 1 : Math.max(0, (payload.years || []).indexOf(scope));
+      const t = YEAR_THEMES[idx % YEAR_THEMES.length];
+      document.documentElement.style.setProperty('--hero-g1', t.g1);
+      document.documentElement.style.setProperty('--hero-g2', t.g2);
+      document.documentElement.style.setProperty('--hero-g3', t.g3);
+      document.documentElement.style.setProperty('--hero-accent', t.accent);
+    }
+
+    function renderYearPills() {
+      const wrap = document.getElementById('yearPills');
+      const items = [...(payload.years || []), 'all'];
+      wrap.innerHTML = items.map(k => {
+        const label = k === 'all' ? '5-Year Era' : k;
+        return `<button class="year-pill ${k === activeScope ? 'active' : ''}" data-scope="${k}">${label}</button>`;
+      }).join('');
+    }
+
+    function renderHero(d) {
+      const h = d.headline;
+      const p = d.persona;
+      const isAll = d.scope === 'all';
+      const yearLabel = isAll ? `${payload.years[payload.years.length - 1]}–${payload.years[0]} ERA` : `${d.scope} WRAPPED`;
+
+      document.getElementById('heroEyebrow').textContent = isAll ? 'ALL-TIME ARCHIVE · GARMIN WRAPPED' : `YOUR ${d.scope} IN MOTION · GARMIN WRAPPED`;
+      document.getElementById('heroYear').textContent = yearLabel;
+      document.getElementById('heroPersona').textContent = p.title;
+      document.getElementById('heroDesc').textContent = p.description;
+
+      const traits = [...(p.traits || [])];
+      if (h.peakVo2) traits.push(`Peak VO2 Max ${h.peakVo2.toFixed(1)}`);
+      if (h.longestActiveStreak >= 3) traits.push(`${h.longestActiveStreak}-Day Workout Streak`);
+      document.getElementById('heroTraits').innerHTML = traits.map(t => `<span class="trait-pill">${esc(t)}</span>`).join('');
+
+      document.getElementById('heroStats').innerHTML = `
+        <div class="hero-stat">
+          <div class="hero-stat-label">Total Steps</div>
+          <div class="hero-stat-val">${fmtNum(h.totalSteps)}</div>
+          <div class="hero-stat-sub">${fmtNum(Math.round(h.stepDistanceMiles))} mi · ${fmtNum(h.daysHit10kSteps)} days ≥ 10k</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-label">Workouts Logged</div>
+          <div class="hero-stat-val">${fmtNum(h.totalWorkouts)}</div>
+          <div class="hero-stat-sub">${fmtNum(h.totalWorkoutHours)} hrs · ${fmtNum(h.totalWorkoutMiles)} mi</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-label">Vertical Climbed</div>
+          <div class="hero-stat-val">${h.everests.toFixed(1)}× <span style="font-size:14px;font-weight:700;opacity:0.8;">Everest</span></div>
+          <div class="hero-stat-sub">${fmtNum(h.totalFloors)} floors · ${fmtNum(h.totalElevFt)} ft total</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-label">100% Body Battery</div>
+          <div class="hero-stat-val">${fmtNum(h.battery100Days)} <span style="font-size:14px;font-weight:700;opacity:0.8;">mornings</span></div>
+          <div class="hero-stat-sub">Avg sleep ${h.avgSleepHours ? h.avgSleepHours.toFixed(2) + 'h' : '--'} · ${fmtNum(h.daysTracked)} days</div>
+        </div>
+      `;
+    }
+
+    function renderAwards(d) {
+      const a = d.awards || {};
+      const cards = [];
+
+      if (a.mostSteps) {
+        cards.push({
+          color: '#34d399',
+          tag: 'Most Steps in a Day',
+          date: fmtDate(a.mostSteps.date),
+          big: fmtNum(a.mostSteps.value),
+          unit: 'steps',
+          title: `${a.mostSteps.miles} miles on your feet`,
+          detail: a.mostSteps.context
+            ? `Anchored by: ${a.mostSteps.context}${a.mostSteps.activeCals ? ` · ${fmtNum(a.mostSteps.activeCals)} active kcal` : ''}`
+            : (a.mostSteps.activeCals ? `${fmtNum(a.mostSteps.activeCals)} active calories burned that day.` : 'Your biggest day on your feet all year.'),
+        });
+      }
+
+      if (a.fastestMile) {
+        const extra5k = a.fastest5k ? `Fastest 5K: ${a.fastest5k.timeStr} (${a.fastest5k.paceStr}/mi) on ${fmtDate(a.fastest5k.date)}` : `During ${a.fastestMile.distMiles} mi run`;
+        cards.push({
+          color: '#38bdf8',
+          tag: 'Fastest Mile Split',
+          date: fmtDate(a.fastestMile.date),
+          big: a.fastestMile.paceStr,
+          unit: '/mi',
+          title: a.fastestMile.name,
+          detail: extra5k,
+        });
+      }
+
+      if (a.longestSleep) {
+        cards.push({
+          color: '#a78bfa',
+          tag: 'Hibernation Award',
+          date: fmtDate(a.longestSleep.date),
+          big: fmtHoursHm(a.longestSleep.hours),
+          unit: '',
+          title: a.longestSleep.bedtime && a.longestSleep.waketime
+            ? `${a.longestSleep.bedtime} → ${a.longestSleep.waketime}`
+            : 'Longest sleep of the year',
+          detail: a.longestSleep.score ? `Sleep Score ${a.longestSleep.score}/100 — pure, uninterrupted recharge.` : 'Deep, marathon recovery night.',
+        });
+      }
+
+      if (a.shortestSleep) {
+        cards.push({
+          color: '#fb7185',
+          tag: 'Who Needs Sleep?',
+          date: fmtDate(a.shortestSleep.date),
+          big: fmtHoursHm(a.shortestSleep.hours),
+          unit: '',
+          title: a.shortestSleep.bedtime && a.shortestSleep.waketime
+            ? `${a.shortestSleep.bedtime} → ${a.shortestSleep.waketime}`
+            : 'Shortest tracked night',
+          detail: a.shortestSleep.score ? `Sleep Score ${a.shortestSleep.score}/100 — fueled purely by caffeine & willpower.` : 'Running on fumes and determination.',
+        });
+      }
+
+      if (a.biggestClimb) {
+        cards.push({
+          color: '#fbbf24',
+          tag: 'Mountain Goat Award',
+          date: fmtDate(a.biggestClimb.date),
+          big: fmtNum(a.biggestClimb.feet),
+          unit: 'ft',
+          title: a.biggestClimb.name,
+          detail: `${a.biggestClimb.sport}${a.biggestClimb.location ? ` · ${a.biggestClimb.location}` : ''}${a.biggestClimb.miles ? ` · ${a.biggestClimb.miles} mi` : ''}`,
+        });
+      }
+
+      if (a.bestHrvNight || a.bestSleepScore) {
+        const b = a.bestHrvNight;
+        const s = a.bestSleepScore;
+        cards.push({
+          color: '#2dd4bf',
+          tag: 'Peak Recovery Night',
+          date: fmtDate(b ? b.date : s.date),
+          big: b ? `${b.hrv}` : `${s.score}`,
+          unit: b ? 'ms HRV' : '/100',
+          title: a.lowestRhrDay ? `Lowest RHR: ${a.lowestRhrDay.rhr} bpm (${fmtDate(a.lowestRhrDay.date)})` : 'Autonomic nervous system at peak readiness',
+          detail: s ? `Best Sleep Score: ${s.score}/100 (${fmtHoursHm(s.hours)}) on ${fmtDate(s.date)}` : 'Your calmest overnight recovery signature.',
+        });
+      }
+
+      if (a.earliestBird || a.nightOwl) {
+        const eb = a.earliestBird;
+        const no = a.nightOwl;
+        cards.push({
+          color: '#fb923c',
+          tag: 'Early Bird & Night Owl',
+          date: eb ? fmtDate(eb.date) : fmtDate(no.date),
+          big: eb ? eb.timeStr : no.timeStr,
+          unit: '',
+          title: eb ? `Earliest: ${eb.name}` : `Latest: ${no.name}`,
+          detail: (eb && no)
+            ? `Latest start: ${no.timeStr} — "${no.name}" (${fmtDate(no.date)})`
+            : 'Stretching the clock to get the work done.',
+        });
+      }
+
+      if (a.redlineHr || a.mostFloors) {
+        if (a.redlineHr) {
+          cards.push({
+            color: '#f472b6',
+            tag: 'Redline Heart Rate',
+            date: fmtDate(a.redlineHr.date),
+            big: `${a.redlineHr.maxHr}`,
+            unit: 'bpm',
+            title: a.redlineHr.name,
+            detail: a.mostFloors
+              ? `Most floors in a day: ${a.mostFloors.value} floors (${fmtNum(a.mostFloors.feet)} ft) on ${fmtDate(a.mostFloors.date)}`
+              : `${a.redlineHr.sport} · Avg HR ${a.redlineHr.avgHr || '--'} bpm`,
+          });
+        }
+      }
+
+      // Add a Zen vs Chaos card if we have stress extremes (replaces or appends cleanly in a 4-col grid -> 8 cards or 12 cards; let's include Longest Distance + Zen/Chaos + Longest Streak + Most Floors for a rich 12-card grid if present!)
+      if (a.longestDistance) {
+        cards.push({
+          color: '#60a5fa',
+          tag: 'Longest Distance',
+          date: fmtDate(a.longestDistance.date),
+          big: `${a.longestDistance.miles}`,
+          unit: 'mi',
+          title: a.longestDistance.name,
+          detail: `${a.longestDistance.sport} · ${fmtHoursHm(a.longestDistance.hours)}${a.longestDistance.location ? ` · ${a.longestDistance.location}` : ''}`,
+        });
+      }
+
+      if (a.zenDay) {
+        cards.push({
+          color: '#a3e635',
+          tag: 'Peak Zen vs. Max Chaos',
+          date: fmtDate(a.zenDay.date),
+          big: `${a.zenDay.stress}`,
+          unit: 'avg stress',
+          title: 'Calmest day of the year',
+          detail: a.chaoticDay
+            ? `Most chaotic: ${a.chaoticDay.stress} avg stress on ${fmtDate(a.chaoticDay.date)}${a.chaoticDay.context ? ` (${a.chaoticDay.context})` : ''}`
+            : `Only ${a.zenDay.stress} average stress — pure zen.`,
+        });
+      }
+
+      if (a.mostFloors) {
+        cards.push({
+          color: '#c084fc',
+          tag: 'Stairway to Heaven',
+          date: fmtDate(a.mostFloors.date),
+          big: fmtNum(a.mostFloors.value),
+          unit: 'floors',
+          title: `${fmtNum(a.mostFloors.feet)} ft climbed in a single day`,
+          detail: a.mostFloors.context ? `Same day: ${a.mostFloors.context}` : 'Gravity lost this round.',
+        });
+      }
+
+      if (d.headline.longestStep10kStreak >= 2 || d.headline.longestActiveStreak >= 2) {
+        const useStep = d.headline.longestStep10kStreak >= d.headline.longestActiveStreak;
+        const streakLen = useStep ? d.headline.longestStep10kStreak : d.headline.longestActiveStreak;
+        const rng = useStep ? d.headline.longestStep10kStreakRange : d.headline.longestActiveStreakRange;
+        cards.push({
+          color: '#facc15',
+          tag: 'Unstoppable Streak',
+          date: rng ? `${fmtDate(rng[0])} → ${fmtDate(rng[1])}` : '',
+          big: `${streakLen}`,
+          unit: 'days',
+          title: useStep ? 'Consecutive 10k-Step Days' : 'Consecutive Active Workout Days',
+          detail: `Also stacked a ${d.headline.longestActiveStreak}-day workout streak & ${d.headline.longestStep10kStreak}-day 10k-step streak.`,
+        });
+      }
+
+      document.getElementById('awardsGrid').innerHTML = cards.map(c => `
+        <article class="award-card">
+          <div class="award-bar" style="background:${c.color};"></div>
+          <div class="award-tag" style="color:${c.color};">
+            <span>${esc(c.tag)}</span>
+            <span class="award-date">${esc(c.date)}</span>
+          </div>
+          <div class="award-big">${esc(c.big)}<span class="award-unit">${esc(c.unit)}</span></div>
+          <div class="award-title">${esc(c.title)}</div>
+          <div class="award-detail">${esc(c.detail)}</div>
+        </article>
+      `).join('');
+    }
+
+    function renderSpotlight(d) {
+      const wrap = document.getElementById('spotlightWrap');
+      const items = (d.awards && d.awards.standoutWorkouts) || [];
+      if (!items.length) {
+        wrap.innerHTML = `<div class="panel"><div class="panel-sub">No workouts logged in this period.</div></div>`;
+        return;
+      }
+
+      const main = items[0];
+      const others = items.slice(1, 3);
+
+      const chips = [
+        { k: 'Date', v: fmtDate(main.date) },
+        { k: 'Duration', v: main.timeStr },
+      ];
+      if (main.miles >= 0.2) chips.push({ k: 'Distance', v: `${main.miles} mi` });
+      if (main.elevFt >= 50) chips.push({ k: 'Climb', v: `${fmtNum(main.elevFt)} ft` });
+      if (main.calories >= 50) chips.push({ k: 'Calories', v: `${fmtNum(main.calories)} kcal` });
+      if (main.maxHr) chips.push({ k: 'Peak HR', v: `${main.maxHr} bpm` });
+      if (main.location) chips.push({ k: 'Location', v: main.location });
+
+      wrap.innerHTML = `
+        <div class="spotlight-main">
+          <span class="spotlight-badge">★ #1 Most Interesting Workout</span>
+          <div class="spotlight-name">${esc(main.name)}</div>
+          <div class="spotlight-why">${esc(main.why)}</div>
+          <div class="spotlight-metrics">
+            ${chips.map(ch => `
+              <div class="spot-chip">
+                <div class="spot-chip-k">${esc(ch.k)}</div>
+                <div class="spot-chip-v">${esc(ch.v)}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        <div class="runner-ups">
+          ${others.map((o, idx) => `
+            <div class="runner-card">
+              <div class="runner-head">
+                <span>Runner-Up #${idx + 2} · ${esc(o.sport)}</span>
+                <span style="color:var(--muted);text-transform:none;">${fmtDate(o.date)}</span>
+              </div>
+              <div class="runner-name">${esc(o.name)}</div>
+              <div class="runner-meta">
+                <strong style="color:#e5edf8;">${esc(o.why)}</strong><br/>
+                ${o.timeStr}${o.miles >= 0.2 ? ` · ${o.miles} mi` : ''}${o.elevFt >= 50 ? ` · ${fmtNum(o.elevFt)} ft climb` : ''}${o.calories ? ` · ${fmtNum(o.calories)} kcal` : ''}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderTopSports(d) {
+      const list = document.getElementById('sportsList');
+      const sports = d.topSports || [];
+      if (!sports.length) {
+        list.innerHTML = `<div class="panel-sub">No workouts logged in this period.</div>`;
+        return;
+      }
+      const maxH = Math.max(...sports.map(s => s.hours), 0.1);
+      list.innerHTML = sports.map((s, idx) => {
+        const pct = Math.max(6, (s.hours / maxH) * 100);
+        return `
+          <div class="sport-row">
+            <div class="sport-rank">0${idx + 1}</div>
+            <div>
+              <div class="sport-name">
+                <span>${esc(s.sport)}</span>
+                <span class="sport-sub">${s.count} sessions${s.miles >= 1 ? ` · ${fmtNum(s.miles)} mi` : ''}</span>
+              </div>
+              <div class="sport-bar-bg">
+                <div class="sport-bar-fill" style="width:${pct.toFixed(1)}%;background:${SPORT_GRADIENTS[idx % SPORT_GRADIENTS.length]};"></div>
+              </div>
+            </div>
+            <div class="sport-hrs">${s.hours.toFixed(1)}h<div style="font-size:10.5px;color:var(--muted);font-weight:600;">${s.sharePct}%</div></div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderRhythmChart(d) {
+      const m = d.monthlyRhythm || [];
+      const pm = d.powerMonth;
+      if (pm) {
+        document.getElementById('rhythmSub').textContent =
+          `Power Month: ${MONTHS[pm.monthIdx]} (${pm.workoutHours} hrs · ${pm.workouts} workouts · ${fmtNum(pm.steps)} steps)`;
+      }
+
+      const cfg = {
+        workoutHours: { label: 'Workout Hours', unit: 'hrs', color: '#34d399', data: m.map(x => x.workoutHours) },
+        steps: { label: 'Monthly Steps', unit: 'steps', color: '#38bdf8', data: m.map(x => x.steps) },
+        avgHrv: { label: 'Avg Overnight HRV', unit: 'ms', color: '#a78bfa', data: m.map(x => x.avgHrv) },
+      }[rhythmMetric];
+
+      const maxVal = Math.max(...cfg.data.filter(v => v != null), 1);
+
+      rhythmChart.setOption({
+        backgroundColor: 'transparent',
+        tooltip: {
+          trigger: 'axis',
+          axisPointer: { type: 'shadow' },
+          backgroundColor: 'rgba(15, 23, 42, 0.96)',
+          borderColor: '#334155',
+          textStyle: { color: '#e5edf8', fontSize: 12 },
+          formatter(params) {
+            const idx = params[0].dataIndex;
+            const row = m[idx];
+            return `<div style="font-weight:700;margin-bottom:4px;">${MONTHS[idx]}</div>
+              <div>Workouts: <strong>${row.workouts}</strong> (${row.workoutHours} hrs · ${row.workoutMiles} mi)</div>
+              <div>Steps: <strong>${fmtNum(row.steps)}</strong> (${fmtNum(row.avgSteps)}/day)</div>
+              ${row.avgHrv ? `<div>Avg HRV: <strong>${row.avgHrv} ms</strong></div>` : ''}
+              ${row.avgSleep ? `<div>Avg Sleep: <strong>${row.avgSleep} hrs</strong></div>` : ''}`;
+          },
+        },
+        grid: { left: 48, right: 14, top: 18, bottom: 26 },
+        xAxis: {
+          type: 'category',
+          data: MONTHS,
+          axisLine: { lineStyle: { color: '#233047' } },
+          axisLabel: { color: '#8ea0bc', fontSize: 11 },
+        },
+        yAxis: {
+          type: 'value',
+          axisLabel: {
+            color: '#8ea0bc',
+            fontSize: 10.5,
+            formatter: v => rhythmMetric === 'steps' ? `${Math.round(v / 1000)}k` : `${v}`,
+          },
+          splitLine: { lineStyle: { color: 'rgba(35, 48, 71, 0.5)', type: 'dashed' } },
+        },
+        series: [
+          {
+            name: cfg.label,
+            type: rhythmMetric === 'avgHrv' ? 'line' : 'bar',
+            smooth: 0.3,
+            barMaxWidth: 26,
+            itemStyle: { color: cfg.color, borderRadius: [6, 6, 0, 0] },
+            lineStyle: { color: cfg.color, width: 3 },
+            areaStyle: rhythmMetric === 'avgHrv' ? { color: cfg.color, opacity: 0.16 } : undefined,
+            data: cfg.data.map(v => {
+              if (rhythmMetric === 'avgHrv' || v == null) return v;
+              const isPeak = v === maxVal && v > 0;
+              return {
+                value: v,
+                itemStyle: {
+                  color: isPeak ? '#f472b6' : cfg.color,
+                  borderRadius: [6, 6, 0, 0],
+                },
+              };
+            }),
+          },
+        ],
+      }, true);
+    }
+
+    function renderPassportAndFacts(d) {
+      const pp = d.passport || { totalCities: 0, places: [] };
+      document.getElementById('passportTitle').textContent = `Training Passport · ${pp.totalCities} Locations`;
+      document.getElementById('passportSub').textContent = pp.homeCity
+        ? `Home base: ${pp.homeCity} · Plus ${Math.max(0, pp.totalCities - 1)} away destinations where you logged workouts`
+        : 'Places where GPS workouts were recorded';
+
+      const pGrid = document.getElementById('passportGrid');
+      if (!pp.places.length) {
+        pGrid.innerHTML = `<div class="panel-sub">No GPS location tags logged for this period.</div>`;
+      } else {
+        pGrid.innerHTML = pp.places.map((pl, idx) => `
+          <span class="stamp ${idx === 0 ? 'home' : ''}">
+            <span>${esc(pl.name)}</span>
+            <span class="stamp-cnt">${pl.count}×</span>
+          </span>
+        `).join('');
+      }
+
+      const fList = document.getElementById('factsList');
+      const facts = d.funFacts || [];
+      fList.innerHTML = facts.map(f => `
+        <div class="fact-card">
+          <div>
+            <div class="fact-tag">${esc(f.tag)}</div>
+            <div class="fact-text">${esc(f.text)}</div>
+          </div>
+          <div class="fact-stat">${esc(f.stat)}</div>
+        </div>
+      `).join('');
+    }
+
+    function buildStorySlides(d) {
+      const h = d.headline;
+      const a = d.awards || {};
+      const label = d.scope === 'all' ? '5-YEAR ERA' : `${d.scope} WRAPPED`;
+      const slides = [];
+
+      slides.push({
+        bg: 'linear-gradient(155deg, #064e3b 0%, #0f172a 55%, #1e3a8a 100%)',
+        kicker: label,
+        headline: `${fmtNum(h.totalSteps)} steps.`,
+        body: `Across ${fmtNum(h.daysTracked)} tracked days, you moved ${fmtNum(Math.round(h.stepDistanceMiles))} miles on foot and logged ${fmtNum(h.totalWorkouts)} workouts (${fmtNum(h.totalWorkoutHours)} hours).`,
+        box: `<strong>Vertical reality check:</strong> ${fmtNum(h.totalFloors)} floors + workout climbs = <strong>${h.everests.toFixed(1)}× Mount Everest</strong>.`,
+      });
+
+      if (a.mostSteps) {
+        slides.push({
+          bg: 'linear-gradient(155deg, #0284c7 0%, #1e1b4b 60%, #4c1d95 100%)',
+          kicker: 'BIGGEST DAY ON YOUR FEET',
+          headline: `${fmtNum(a.mostSteps.value)} steps`,
+          body: `On <strong>${fmtDate(a.mostSteps.date)}</strong>, you covered <strong>${a.mostSteps.miles} miles</strong> in a single day.`,
+          box: a.mostSteps.context
+            ? `<strong>What happened that day:</strong> ${esc(a.mostSteps.context)}`
+            : `<strong>Active burn:</strong> ${fmtNum(a.mostSteps.activeCals || 0)} active calories.`,
+        });
+      }
+
+      if (a.fastestMile) {
+        slides.push({
+          bg: 'linear-gradient(155deg, #be185d 0%, #312e81 62%, #0f172a 100%)',
+          kicker: 'SPEED DEMON',
+          headline: `${a.fastestMile.paceStr} /mi`,
+          body: `Your fastest mile split of ${d.scope === 'all' ? 'the era' : d.scope} dropped on <strong>${fmtDate(a.fastestMile.date)}</strong> during <em>${esc(a.fastestMile.name)}</em>.`,
+          box: a.fastest5k
+            ? `<strong>Fastest 5K:</strong> ${a.fastest5k.timeStr} (${a.fastest5k.paceStr}/mi) on ${fmtDate(a.fastest5k.date)}`
+            : `Run distance: ${a.fastestMile.distMiles} miles.`,
+        });
+      }
+
+      if (a.mostInteresting) {
+        const m = a.mostInteresting;
+        slides.push({
+          bg: 'linear-gradient(155deg, #9d174d 0%, #4c1d95 55%, #0f172a 100%)',
+          kicker: 'MOST INTERESTING WORKOUT',
+          headline: esc(m.name),
+          body: `${fmtDate(m.date)} · ${esc(m.sport)}${m.location ? ` in ${esc(m.location)}` : ''}.`,
+          box: `<strong>Why it stole the show:</strong> ${esc(m.why)}<br/>${m.timeStr}${m.miles >= 0.2 ? ` · ${m.miles} mi` : ''}${m.elevFt >= 50 ? ` · ${fmtNum(m.elevFt)} ft climb` : ''}`,
+        });
+      }
+
+      if (a.longestSleep) {
+        slides.push({
+          bg: 'linear-gradient(155deg, #312e81 0%, #0f172a 55%, #134e4a 100%)',
+          kicker: 'SLEEP EXTREMES',
+          headline: fmtHoursHm(a.longestSleep.hours),
+          body: `Your longest hibernation was <strong>${fmtDate(a.longestSleep.date)}</strong> (${a.longestSleep.bedtime || ''} → ${a.longestSleep.waketime || ''}).`,
+          box: a.shortestSleep
+            ? `<strong>Meanwhile, on ${fmtDate(a.shortestSleep.date)}:</strong> you survived on just <strong>${fmtHoursHm(a.shortestSleep.hours)}</strong> of sleep.`
+            : `Average sleep all year: ${h.avgSleepHours} hrs/night.`,
+        });
+      }
+
+      if (a.bestHrvNight || a.zenDay) {
+        slides.push({
+          bg: 'linear-gradient(155deg, #0f766e 0%, #0f172a 58%, #1e3a8a 100%)',
+          kicker: 'PEAK RECOVERY & ZEN',
+          headline: a.bestHrvNight ? `${a.bestHrvNight.hrv} ms HRV` : `${a.zenDay.stress} stress`,
+          body: a.bestHrvNight
+            ? `Your peak overnight recovery hit on <strong>${fmtDate(a.bestHrvNight.date)}</strong>, with <strong>${fmtNum(h.battery100Days)}</strong> mornings waking up at 100% Body Battery.`
+            : `Your calmest day was ${fmtDate(a.zenDay.date)}.`,
+          box: a.lowestRhrDay
+            ? `<strong>Ice-cold resting HR:</strong> ${a.lowestRhrDay.rhr} bpm on ${fmtDate(a.lowestRhrDay.date)}${a.zenDay ? ` · Zen-est day: avg stress ${a.zenDay.stress}` : ''}`
+            : `Peak VO2 Max: ${h.peakVo2 ? h.peakVo2.toFixed(1) : '--'}`,
+        });
+      }
+
+      if (d.topSports && d.topSports.length) {
+        const top3 = d.topSports.slice(0, 3).map((s, i) => `<div><strong>#${i + 1} ${esc(s.sport)}</strong> — ${s.hours} hrs (${s.count}×)</div>`).join('');
+        slides.push({
+          bg: 'linear-gradient(155deg, #b45309 0%, #7c2d12 52%, #0f172a 100%)',
+          kicker: 'TOP SPORTS & PASSPORT',
+          headline: esc(d.topSports[0].sport),
+          body: `Your #1 movement discipline — plus <strong>${d.passport.totalCities}</strong> unique locations stamped in your training passport.`,
+          box: top3,
+        });
+      }
+
+      slides.push({
+        bg: 'linear-gradient(155deg, #7c3aed 0%, #db2777 52%, #0284c7 100%)',
+        kicker: `YOUR ${label} ARCHETYPE`,
+        headline: esc(d.persona.title),
+        body: esc(d.persona.description),
+        box: `<strong>Signature stats:</strong> ${d.persona.traits.map(esc).join(' · ')}`,
+      });
+
+      return slides;
+    }
+
+    function renderStorySlide() {
+      const s = storySlides[storyIdx];
+      if (!s) return;
+      document.getElementById('storyPhone').style.background = s.bg;
+      document.getElementById('storyTopLabel').textContent = activeScope === 'all' ? 'GARMIN WRAPPED · 5-YEAR ERA' : `GARMIN WRAPPED · ${activeScope}`;
+      document.getElementById('storyProgress').innerHTML = storySlides.map((_, i) => `
+        <div class="story-seg ${i < storyIdx ? 'done' : i === storyIdx ? 'active' : ''}">
+          <div class="story-seg-fill"></div>
+        </div>
+      `).join('');
+      const content = document.getElementById('storyContent');
+      content.innerHTML = `
+        <div class="story-kicker">${s.kicker}</div>
+        <div class="story-headline">${s.headline}</div>
+        <div class="story-body">${s.body}</div>
+        <div class="story-box">${s.box}</div>
+      `;
+      document.getElementById('storyCounter').textContent = `${storyIdx + 1} / ${storySlides.length}`;
+      document.getElementById('storyPrevBtn').style.visibility = storyIdx === 0 ? 'hidden' : 'visible';
+      document.getElementById('storyNextBtn').textContent = storyIdx === storySlides.length - 1 ? 'Done ✓' : 'Next →';
+    }
+
+    function openStory() {
+      const d = payload.byYear[activeScope];
+      if (!d) return;
+      storySlides = buildStorySlides(d);
+      storyIdx = 0;
+      document.getElementById('storyOverlay').classList.add('open');
+      renderStorySlide();
+    }
+
+    function closeStory() {
+      document.getElementById('storyOverlay').classList.remove('open');
+    }
+
+    function renderAll() {
+      const d = payload.byYear[activeScope];
+      if (!d) return;
+      applyTheme(activeScope);
+      renderYearPills();
+      renderHero(d);
+      renderAwards(d);
+      renderSpotlight(d);
+      renderTopSports(d);
+      renderRhythmChart(d);
+      renderPassportAndFacts(d);
+    }
+
+    async function init() {
+      const res = await fetch('/api/wrapped');
+      if (!res.ok) throw new Error('Failed to load /api/wrapped');
+      payload = await res.json();
+      activeScope = (payload.years && payload.years[0]) || 'all';
+      renderAll();
+    }
+
+    // Event listeners
+    document.getElementById('yearPills').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-scope]');
+      if (!btn) return;
+      activeScope = btn.dataset.scope;
+      renderAll();
+    });
+
+    document.getElementById('rhythmTabs').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-metric]');
+      if (!btn) return;
+      rhythmMetric = btn.dataset.metric;
+      document.querySelectorAll('#rhythmTabs .pill-tab').forEach(b => b.classList.toggle('active', b === btn));
+      if (payload && payload.byYear[activeScope]) renderRhythmChart(payload.byYear[activeScope]);
+    });
+
+    document.getElementById('playStoryBtn').addEventListener('click', openStory);
+    document.getElementById('storyCloseBtn').addEventListener('click', closeStory);
+    document.getElementById('storyOverlay').addEventListener('click', e => {
+      if (e.target.id === 'storyOverlay') closeStory();
+    });
+    document.getElementById('storyPrevBtn').addEventListener('click', () => {
+      if (storyIdx > 0) { storyIdx--; renderStorySlide(); }
+    });
+    document.getElementById('storyNextBtn').addEventListener('click', () => {
+      if (storyIdx < storySlides.length - 1) { storyIdx++; renderStorySlide(); }
+      else closeStory();
+    });
+
+    window.addEventListener('keydown', e => {
+      if (!document.getElementById('storyOverlay').classList.contains('open')) return;
+      if (e.key === 'Escape') closeStory();
+      else if (e.key === 'ArrowRight' || e.key === ' ') {
+        e.preventDefault();
+        if (storyIdx < storySlides.length - 1) { storyIdx++; renderStorySlide(); }
+        else closeStory();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        if (storyIdx > 0) { storyIdx--; renderStorySlide(); }
+      }
+    });
+
+    window.addEventListener('resize', () => rhythmChart.resize());
+
+    init();
+  </script>
+</body>
+</html>

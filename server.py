@@ -188,6 +188,14 @@ class GarminHandler(BaseHTTPRequestHandler):
             self._send_file(BASE_DIR / "activities.html")
             return
 
+        if path in ("/vo2max", "/vo2max.html"):
+            self._send_file(BASE_DIR / "vo2max.html")
+            return
+
+        if path in ("/wrapped", "/wrapped.html"):
+            self._send_file(BASE_DIR / "wrapped.html")
+            return
+
         if path == "/api/summary":
             try:
                 payload = db.build_summary_payload()
@@ -207,6 +215,22 @@ class GarminHandler(BaseHTTPRequestHandler):
         if path == "/api/activities":
             try:
                 payload = db.build_activities_payload()
+                self._send_json(payload, 200)
+            except Exception as e:
+                self._send_json({"error": str(e)}, 500)
+            return
+
+        if path == "/api/vo2max":
+            try:
+                payload = db.build_vo2max_payload()
+                self._send_json(payload, 200)
+            except Exception as e:
+                self._send_json({"error": str(e)}, 500)
+            return
+
+        if path == "/api/wrapped":
+            try:
+                payload = db.build_wrapped_payload()
                 self._send_json(payload, 200)
             except Exception as e:
                 self._send_json({"error": str(e)}, 500)

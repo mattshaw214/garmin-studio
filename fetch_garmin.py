@@ -237,6 +237,33 @@ class GarminPersonalClient:
                 return left + right
             raise
 
+    def fetch_vo2max_range(self, start: date, end: date) -> list[dict[str, Any]]:
+        path = f"/metrics-service/metrics/maxmet/daily/{start.isoformat()}/{end.isoformat()}"
+        try:
+            resp = self.get_json(path)
+            if isinstance(resp, list):
+                return resp
+            if isinstance(resp, dict) and isinstance(resp.get("data"), list):
+                return resp["data"]
+            return []
+        except urllib.error.HTTPError as e:
+            if e.code in (500, 400) and (end - start).days >= 1:
+                mid = start + timedelta(days=(end - start).days // 2)
+                return self.fetch_vo2max_range(
+                    start, mid
+                ) + self.fetch_vo2max_range(mid + timedelta(days=1), end)
+            if e.code == 404:
+                return []
+            raise
+
+    def fetch_fitness_age(self, day_str: str) -> Any:
+        try:
+            return self.get_json(f"/fitnessage-service/fitnessage/v2/{day_str}?fullHistoryScan=true")
+        except urllib.error.HTTPError as e:
+            if e.code in (400, 404):
+                return None
+            raise
+
     def fetch_intraday_day_from_api(self, day_str: str) -> dict[str, Any]:
         """Fetch raw 2-min HR and 5-min overnight HRV for one day directly from Garmin."""
         hr_raw = None
@@ -443,7 +470,36 @@ def sync_to_sqlite(
         if act_mode == "full":
             time.sleep(0.25)
 
-    # 5. Also sync recent intraday days (from max(rhr_start, today - 14d) through today)
+    # 5. VO2 Max daily estimates (full 5y if vo2max_readings is empty, else incremental) + Fitness Age
+    if full or not latest["vo2Count"]:
+        vo2_start = default_start
+        vo2_mode = "full"
+    else:
+        max_vo2 = date.fromisoformat(latest["vo2MaxDate"]) if latest["vo2MaxDate"] else default_start
+        vo2_start = max(default_start, min(today, max_vo2 - timedelta(days=overlap_days)))
+        vo2_mode = "incremental"
+
+    vo2_chunks = chunk_date_ranges(vo2_start, today, 360)
+    vo2_upserted = 0
+    if verbose:
+        print(f"[sync:{vo2_mode}] VO2 Max {vo2_start.isoformat()} -> {today.isoformat()} ({len(vo2_chunks)} chunks)", flush=True)
+    for idx, (s, e) in enumerate(vo2_chunks, 1):
+        items = client.fetch_vo2max_range(s, e)
+        vo2_upserted += db.upsert_vo2max_readings(items)
+        if verbose:
+            print(f"  [VO2 Max {idx}/{len(vo2_chunks)}] {s} -> {e}: {len(items)} days", flush=True)
+        if vo2_mode == "full":
+            time.sleep(0.1)
+
+    fitness_age_saved = 0
+    try:
+        fa_payload = client.fetch_fitness_age(today.isoformat())
+        fitness_age_saved = db.upsert_fitness_age(fa_payload, today.isoformat())
+    except Exception as e:
+        if verbose:
+            print(f"  [Fitness Age] skipped: {e}", flush=True)
+
+    # 6. Also sync recent intraday days (from max(rhr_start, today - 14d) through today)
     # skipping any completed days already in SQLite
     intraday_start = max(rhr_start, today - timedelta(days=14))
     candidate_days: list[str] = []
@@ -481,6 +537,7 @@ def sync_to_sqlite(
             "last_hrv_synced_date": new_latest["maxHrvDate"] or today.isoformat(),
             "last_sleep_synced_date": new_latest["sleepMaxDate"] or today.isoformat(),
             "last_activity_synced_date": new_latest["activityMaxDate"] or today.isoformat(),
+            "last_vo2_synced_date": new_latest["vo2MaxDate"] or today.isoformat(),
         }
     )
 
@@ -491,11 +548,14 @@ def sync_to_sqlite(
         "hrvStart": hrv_start.isoformat(),
         "sleepStart": sleep_start.isoformat(),
         "activityCutoff": act_cutoff,
+        "vo2Start": vo2_start.isoformat(),
         "endDate": today.isoformat(),
         "dailyUpserted": daily_upserted,
         "hrvUpserted": hrv_upserted,
         "sleepUpserted": sleep_upserted,
         "activitiesUpserted": activities_upserted,
+        "vo2Upserted": vo2_upserted,
+        "fitnessAgeSaved": fitness_age_saved,
         "intradayDaysSynced": len(missing_intraday),
         "intradayHrSaved": intraday_hr_saved,
         "intradayHrvSaved": intraday_hrv_saved,

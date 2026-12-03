@@ -24,7 +24,18 @@ Zero external Python packages (`pip install` not required) and zero external CDN
    - **Year-over-Year Cumulative Trajectory (`Jan 1 → Dec 31`)** in Miles, Hours, or Load.
    - **Annual Training Consistency Calendar Heatmap** + searchable activity log.
 
-4. **Local SQLite Backup & Incremental Sync**
+4. **VO2 Max Studio (`/vo2max`)**
+   - **Decimal-Precision VO2 Max Trajectory (5 Years)**: exact decimal readings from Garmin's `maxmet/daily` endpoint with 30-day & 90-day smoothed curves, all-time peak marker, and age-adjusted ACSM fitness bands.
+   - **What Moves Your VO2 Max? (Zoom-Synced)**: compare VO2 Max directly against 42-day Training Load (CTL), inverted 30-day Resting HR, 30-day Overnight HRV, or Running Aerobic Efficiency with live Pearson *r*.
+   - **Year-over-Year Seasonal VO2 Max Fingerprint (`Jan → Dec`)** & **Monthly VO2 Max Velocity vs. Training Dose** (Miles, Hours, Load, Z4–5 Hard %).
+   - **Aerobic Race Equivalents (Jack Daniels VDOT Model)** across 5K / 10K / Half / Marathon for 5Y Low vs. Latest vs. All-Time Peak, plus a **Garmin Fitness Age & Longevity Levers** breakdown.
+
+5. **Garmin Wrapped (`/wrapped`)**
+   - Spotify-Wrapped-style interactive year-in-review for every year in your database plus an **All-Time 5-Year Era** rollup — complete with a tap-through **Play Story Mode** reel and dynamic Athlete Archetypes.
+   - **Superlatives & Peak Moments**: Most Steps in a Day (with same-day activity context), Fastest Mile & 5K splits, Longest vs. Shortest Sleep, Mountain Goat Climb, Peak Recovery HRV & Best Sleep Score, Early Bird vs. Night Owl workouts, Redline HR, Peak Zen vs. Max Chaos, Stairway to Heaven floors, and Unstoppable Streaks.
+   - **Most Interesting Workouts** spotlight (ranked by rarity, away destination, climb, load, and effort), **Top Sports Lineup**, **Monthly Energy Rhythm**, **Training Passport**, and fun real-world equivalents (Marathons walked, Mt. Everest climbs, pizza slices burned).
+
+6. **Local SQLite Backup & Incremental Sync**
    - All raw and structured data is stored locally in `data/garmin.db`.
    - Whenever you reopen the site (or click **Sync New**), only new/recent days are fetched from Garmin and saved locally (~1 second).
 

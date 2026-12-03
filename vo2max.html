@@ -1,0 +1,1860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Garmin VO2 Max Studio — 5-Year Aerobic Fitness</title>
+  <script src="/static/echarts.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #111827;
+      --panel-2: #161f31;
+      --border: #233047;
+      --text: #e5edf8;
+      --muted: #8ea0bc;
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --orange: #fb923c;
+      --rose: #fb7185;
+      --violet: #a78bfa;
+      --accent: #60a5fa;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      max-width: 1680px;
+      margin: 0 auto;
+      padding: 14px 18px 28px;
+      gap: 10px;
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .title-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .title { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
+
+    .nav-tabs {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .nav-tab {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 7px;
+      transition: all 0.14s ease;
+    }
+
+    .nav-tab:hover { color: var(--text); background: var(--panel-2); }
+    .nav-tab.active { background: #1e3a8a; color: #ffffff; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--muted);
+    }
+
+    .badge.ok {
+      border-color: rgba(52, 211, 153, 0.45);
+      background: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+    }
+
+    .badge.syncing {
+      border-color: rgba(251, 191, 36, 0.5);
+      background: rgba(245, 158, 11, 0.14);
+      color: #fde68a;
+    }
+
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .preset-group {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 5px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .btn:hover { color: var(--text); background: var(--panel-2); }
+    .btn.active { background: #1d4ed8; color: #fff; border-color: #3b82f6; }
+
+    .btn-outline {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-outline:hover { border-color: var(--accent); }
+
+    select.cat-select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(180px, 1fr));
+      gap: 10px;
+    }
+
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .kpi-value {
+      font-size: 22px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .kpi-unit { font-size: 12px; font-weight: 500; color: var(--muted); }
+    .kpi-sub { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1.35; }
+
+    .tier-pill {
+      display: inline-flex;
+      align-items: center;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .tier-superior { background: rgba(167, 139, 250, 0.18); color: #c4b5fd; border: 1px solid rgba(167, 139, 250, 0.4); }
+    .tier-excellent { background: rgba(52, 211, 153, 0.16); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.4); }
+    .tier-good { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .tier-fair { background: rgba(251, 191, 36, 0.16); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.4); }
+    .tier-poor { background: rgba(251, 113, 133, 0.16); color: #fda4af; border: 1px solid rgba(251, 113, 133, 0.4); }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px 10px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .panel-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .panel-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+
+    .swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .pill-tabs {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+
+    .pill-tab {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .pill-tab:hover { color: var(--text); background: var(--panel-2); }
+    .pill-tab.active { background: #1e3a8a; color: #fff; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .chart-lg { width: 100%; height: 340px; }
+    .chart-md { width: 100%; height: 295px; }
+    .chart-sm { width: 100%; height: 270px; }
+
+    .corr-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* VDOT & Fitness Age Bottom Section */
+    .vdot-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .vdot-table th {
+      text-align: left;
+      color: var(--muted);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .vdot-table td {
+      padding: 8px 8px;
+      border-bottom: 1px solid rgba(35, 48, 71, 0.55);
+    }
+
+    .vdot-table tr:last-child td { border-bottom: none; }
+    .vdot-dist { font-weight: 700; color: var(--text); }
+    .vdot-pace { color: var(--muted); font-size: 11px; display: block; }
+    .vdot-gain { color: var(--emerald); font-weight: 600; }
+
+    /* Fitness Age Visual */
+    .fa-hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 14px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .fa-big {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .fa-num {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--emerald);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .fa-track-wrap {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .fa-track-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .fa-track {
+      position: relative;
+      height: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: visible;
+    }
+
+    .fa-track-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #34d399, #38bdf8);
+    }
+
+    .fa-marker {
+      position: absolute;
+      top: -5px;
+      width: 4px;
+      height: 18px;
+      border-radius: 3px;
+      transform: translateX(-50%);
+    }
+
+    .fa-components {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .fa-comp {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .fa-comp-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .fa-comp-val {
+      font-size: 19px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .fa-comp-note {
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .fa-priority {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.16);
+      color: #fde68a;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+    }
+
+    .fa-good {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.15);
+      color: #6ee7b7;
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+
+    .footnote {
+      font-size: 11.5px;
+      color: var(--muted);
+      text-align: center;
+      padding-top: 4px;
+      line-height: 1.45;
+    }
+
+    .empty-state {
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    @media (max-width: 1100px) {
+      .kpis { grid-template-columns: repeat(2, minmax(160px, 1fr)); }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .kpis { grid-template-columns: 1fr; }
+      .fa-components { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="title-group">
+        <span class="title">Garmin Studio</span>
+        <nav class="nav-tabs" aria-label="Primary pages">
+          <a class="nav-tab" href="/">RHR &amp; HRV</a>
+          <a class="nav-tab" href="/sleep">Sleep Studio</a>
+          <a class="nav-tab" href="/activities">Activities Lab</a>
+          <a class="nav-tab active" href="/vo2max">VO2 Max</a>
+          <a class="nav-tab" href="/wrapped">Wrapped</a>
+        </nav>
+        <span class="badge ok" id="dbBadge"><span class="dot"></span>Loading SQLite…</span>
+        <span class="badge" id="syncBadge"><span class="dot"></span>Idle</span>
+      </div>
+
+      <div class="controls">
+        <select id="catSelect" class="cat-select" style="display:none;" aria-label="VO2 Max category"></select>
+        <div class="preset-group" id="presetGroup">
+          <button class="btn active" data-range="all">5Y</button>
+          <button class="btn" data-range="730">2Y</button>
+          <button class="btn" data-range="365">1Y</button>
+          <button class="btn" data-range="180">6M</button>
+          <button class="btn" data-range="90">3M</button>
+          <button class="btn" data-range="30">1M</button>
+        </div>
+        <button class="btn btn-outline" id="syncBtn" title="Pull latest VO2 Max &amp; Garmin data">Sync New</button>
+        <button class="btn btn-outline" id="resetBtn" title="Reset zoom to full 5-year span">Reset</button>
+      </div>
+    </header>
+
+    <section class="kpis">
+      <div class="kpi">
+        <div class="kpi-label">
+          <span>Latest VO2 Max</span>
+          <span id="kpiTierBadge"></span>
+        </div>
+        <div class="kpi-value" style="color: var(--emerald);">
+          <span id="kpiLatest">--</span>
+          <span class="kpi-unit">mL/kg/min</span>
+        </div>
+        <div class="kpi-sub" id="kpiLatestSub">Loading…</div>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-label">
+          <span>Window Range &amp; Trend</span>
+          <span id="kpiCountBadge" style="color: var(--cyan); font-weight: 600;"></span>
+        </div>
+        <div class="kpi-value" style="color: var(--cyan);">
+          <span id="kpiRange">--</span>
+        </div>
+        <div class="kpi-sub" id="kpiRangeSub">Loading…</div>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-label">
+          <span>Garmin Fitness Age</span>
+          <span id="kpiFaGap" style="color: var(--emerald); font-weight: 600;"></span>
+        </div>
+        <div class="kpi-value" style="color: var(--violet);">
+          <span id="kpiFa">--</span>
+          <span class="kpi-unit">yrs</span>
+        </div>
+        <div class="kpi-sub" id="kpiFaSub">Loading…</div>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-label">
+          <span>Strongest Aerobic Driver</span>
+          <span id="kpiCorrBadge" style="color: var(--amber); font-weight: 600;"></span>
+        </div>
+        <div class="kpi-value" style="color: var(--amber);">
+          <span id="kpiDriver">--</span>
+        </div>
+        <div class="kpi-sub" id="kpiDriverSub">Correlation across visible window</div>
+      </div>
+    </section>
+
+    <!-- Chart 1: Hero Decimal-Precision VO2 Max Trajectory -->
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="panel-title">
+            <span class="swatch" style="background: var(--emerald);"></span>
+            Decimal-Precision VO2 Max Trajectory
+            <span class="corr-pill" id="heroSpanPill">5-Year Span</span>
+          </div>
+          <div class="panel-sub">
+            Exact Garmin decimal readings (not rounded integers) with 30-day &amp; 90-day smoothed curves and age-adjusted ACSM fitness bands. Scroll or drag to zoom — synced with the physiological driver chart below.
+          </div>
+        </div>
+        <div class="pill-tabs" id="zoneToggle">
+          <button class="pill-tab active" data-zones="on">Fitness Bands: On</button>
+          <button class="pill-tab" data-zones="off">Bands: Off</button>
+        </div>
+      </div>
+      <div id="vo2Chart" class="chart-lg"></div>
+    </section>
+
+    <!-- Chart 2: Synchronized Physiological Drivers -->
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="panel-title">
+            <span class="swatch" style="background: var(--cyan);"></span>
+            What Moves Your VO2 Max?
+            <span class="corr-pill" id="driverCorrPill">r = --</span>
+          </div>
+          <div class="panel-sub" id="driverSubtitle">
+            42-day Chronic Training Load (CTL) vs. 30-day smoothed VO2 Max — zoom-synced with the chart above.
+          </div>
+        </div>
+        <div class="pill-tabs" id="driverTabs">
+          <button class="pill-tab active" data-mode="ctl">Training Load (CTL)</button>
+          <button class="pill-tab" data-mode="rhr">Resting HR (30d)</button>
+          <button class="pill-tab" data-mode="hrv">HRV (30d)</button>
+          <button class="pill-tab" data-mode="eff">Run Efficiency</button>
+        </div>
+      </div>
+      <div id="driverChart" class="chart-md"></div>
+    </section>
+
+    <!-- Middle 2-col row: YoY Seasonal Fingerprint + Monthly Velocity vs Dose -->
+    <section class="grid-2">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">
+              <span class="swatch" style="background: var(--violet);"></span>
+              Year-over-Year Seasonal VO2 Max Fingerprint
+            </div>
+            <div class="panel-sub">
+              Monthly mean VO2 Max stacked Jan → Dec across every year in your database. Reveals heat suppression, cool-weather peaks, and multi-year floor shifts.
+            </div>
+          </div>
+        </div>
+        <div id="seasonalChart" class="chart-sm"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">
+              <span class="swatch" style="background: var(--amber);"></span>
+              Monthly VO2 Max Velocity vs. Training Dose
+            </div>
+            <div class="panel-sub">
+              Month-over-month ΔVO2 Max (green = climb, rose = dip) compared against your monthly training dose.
+            </div>
+          </div>
+          <div class="pill-tabs" id="doseTabs">
+            <button class="pill-tab active" data-dose="miles">Miles</button>
+            <button class="pill-tab" data-dose="hours">Hours</button>
+            <button class="pill-tab" data-dose="load">Load</button>
+            <button class="pill-tab" data-dose="hardPct">Z4–5 %</button>
+          </div>
+        </div>
+        <div id="velocityChart" class="chart-sm"></div>
+      </div>
+    </section>
+
+    <!-- Bottom 2-col row: VDOT Race Equivalents + Fitness Age & Longevity -->
+    <section class="grid-2">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">
+              <span class="swatch" style="background: var(--emerald);"></span>
+              Aerobic Race Equivalents (Jack Daniels VDOT Model)
+            </div>
+            <div class="panel-sub">
+              Theoretical aerobic finish times &amp; per-mile paces implied by your Latest, All-Time Peak, and 5-Year Low VO2 Max (assuming event-specific mileage &amp; pacing).
+            </div>
+          </div>
+        </div>
+        <div id="vdotChart" style="width: 100%; height: 175px;"></div>
+        <table class="vdot-table" id="vdotTable">
+          <thead>
+            <tr>
+              <th>Distance</th>
+              <th>5Y Low</th>
+              <th>Latest VO2</th>
+              <th>All-Time Peak</th>
+              <th>Low → Peak Gain</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">
+              <span class="swatch" style="background: var(--violet);"></span>
+              Garmin Fitness Age &amp; Longevity Levers
+            </div>
+            <div class="panel-sub" id="faSubHead">
+              Breakdown of Garmin's physiological Fitness Age model and how each metric contributes to your achievable floor.
+            </div>
+          </div>
+        </div>
+        <div id="faBody">
+          <div class="empty-state">Loading Fitness Age breakdown…</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="footnote">
+      Data stored locally in SQLite (<code>data/garmin.db</code>) from the Garmin Connect Personal API (<code>maxmet/daily</code> &amp; <code>fitnessage/v2</code>). Fitness bands reflect standard age-adjusted ACSM / Garmin VO2 Max norms; VDOT race equivalents reflect aerobic ceiling capacity.
+    </div>
+  </div>
+
+  <script>
+    const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const YEAR_PALETTE = ['#64748b', '#818cf8', '#38bdf8', '#fbbf24', '#fb923c', '#34d399'];
+
+    let payload = null;
+    let activeCat = 'generic';
+    let showBands = true;
+    let driverMode = 'ctl';
+    let doseMode = 'miles';
+    let currentRange = 'all';
+    let zoomStartTs = null;
+    let zoomEndTs = null;
+    let syncingZoom = false;
+
+    const vo2Chart = echarts.init(document.getElementById('vo2Chart'), null, { renderer: 'canvas' });
+    const driverChart = echarts.init(document.getElementById('driverChart'), null, { renderer: 'canvas' });
+    const seasonalChart = echarts.init(document.getElementById('seasonalChart'), null, { renderer: 'canvas' });
+    const velocityChart = echarts.init(document.getElementById('velocityChart'), null, { renderer: 'canvas' });
+    const vdotChart = echarts.init(document.getElementById('vdotChart'), null, { renderer: 'canvas' });
+
+    function tsOf(dateStr) {
+      return new Date(dateStr + 'T12:00:00Z').getTime();
+    }
+
+    function fmtDate(tsOrStr) {
+      const d = typeof tsOrStr === 'string' ? new Date(tsOrStr + 'T12:00:00Z') : new Date(tsOrStr);
+      if (isNaN(d.getTime())) return '--';
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+    }
+
+    function fmtShortDate(ts) {
+      const d = new Date(ts);
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit', timeZone: 'UTC' });
+    }
+
+    function fmtDurationSec(totalSec) {
+      const s = Math.round(totalSec);
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const sec = s % 60;
+      if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+      return `${m}:${String(sec).padStart(2, '0')}`;
+    }
+
+    function fmtPacePerMile(totalSec, distMeters) {
+      const miles = distMeters / 1609.344;
+      const secPerMi = Math.round(totalSec / miles);
+      const m = Math.floor(secPerMi / 60);
+      const s = secPerMi % 60;
+      return `${m}:${String(s).padStart(2, '0')}/mi`;
+    }
+
+    // Jack Daniels / Gilbert VDOT solver: find finish time (seconds) for distance (m) at target VO2 max
+    function vdotAtTimeMin(distMeters, tMin) {
+      const v = distMeters / tMin; // m/min
+      const vo2 = -4.60 + 0.182258 * v + 0.000104 * v * v;
+      const pct = 0.8 + 0.1894393 * Math.exp(-0.012778 * tMin) + 0.2989558 * Math.exp(-0.1932605 * tMin);
+      return vo2 / pct;
+    }
+
+    function predictRaceSec(vo2, distMeters) {
+      if (!vo2 || vo2 < 20) return null;
+      let lo = 8.0;
+      let hi = 480.0;
+      for (let i = 0; i < 48; i++) {
+        const mid = 0.5 * (lo + hi);
+        if (vdotAtTimeMin(distMeters, mid) > vo2) lo = mid;
+        else hi = mid;
+      }
+      return 0.5 * (lo + hi) * 60.0;
+    }
+
+    // Age-adjusted ACSM / Garmin VO2 Max fitness classification bands (mL/kg/min)
+    function getFitnessBands(age) {
+      const a = Number(age) || 35;
+      if (a < 30) return [
+        { name: 'Poor', min: 0, max: 42, color: 'rgba(251, 113, 133, 0.06)', text: '#fda4af', cls: 'tier-poor' },
+        { name: 'Fair', min: 42, max: 46, color: 'rgba(251, 191, 36, 0.05)', text: '#fde68a', cls: 'tier-fair' },
+        { name: 'Good', min: 46, max: 51, color: 'rgba(56, 189, 248, 0.05)', text: '#7dd3fc', cls: 'tier-good' },
+        { name: 'Excellent', min: 51, max: 56, color: 'rgba(52, 211, 153, 0.06)', text: '#6ee7b7', cls: 'tier-excellent' },
+        { name: 'Superior', min: 56, max: 85, color: 'rgba(167, 139, 250, 0.07)', text: '#c4b5fd', cls: 'tier-superior' },
+      ];
+      if (a < 40) return [
+        { name: 'Poor', min: 0, max: 41, color: 'rgba(251, 113, 133, 0.06)', text: '#fda4af', cls: 'tier-poor' },
+        { name: 'Fair', min: 41, max: 45, color: 'rgba(251, 191, 36, 0.05)', text: '#fde68a', cls: 'tier-fair' },
+        { name: 'Good', min: 45, max: 49, color: 'rgba(56, 189, 248, 0.05)', text: '#7dd3fc', cls: 'tier-good' },
+        { name: 'Excellent', min: 49, max: 54, color: 'rgba(52, 211, 153, 0.06)', text: '#6ee7b7', cls: 'tier-excellent' },
+        { name: 'Superior', min: 54, max: 85, color: 'rgba(167, 139, 250, 0.07)', text: '#c4b5fd', cls: 'tier-superior' },
+      ];
+      if (a < 50) return [
+        { name: 'Poor', min: 0, max: 38, color: 'rgba(251, 113, 133, 0.06)', text: '#fda4af', cls: 'tier-poor' },
+        { name: 'Fair', min: 38, max: 42, color: 'rgba(251, 191, 36, 0.05)', text: '#fde68a', cls: 'tier-fair' },
+        { name: 'Good', min: 42, max: 47, color: 'rgba(56, 189, 248, 0.05)', text: '#7dd3fc', cls: 'tier-good' },
+        { name: 'Excellent', min: 47, max: 52, color: 'rgba(52, 211, 153, 0.06)', text: '#6ee7b7', cls: 'tier-excellent' },
+        { name: 'Superior', min: 52, max: 85, color: 'rgba(167, 139, 250, 0.07)', text: '#c4b5fd', cls: 'tier-superior' },
+      ];
+      return [
+        { name: 'Poor', min: 0, max: 35, color: 'rgba(251, 113, 133, 0.06)', text: '#fda4af', cls: 'tier-poor' },
+        { name: 'Fair', min: 35, max: 39, color: 'rgba(251, 191, 36, 0.05)', text: '#fde68a', cls: 'tier-fair' },
+        { name: 'Good', min: 39, max: 44, color: 'rgba(56, 189, 248, 0.05)', text: '#7dd3fc', cls: 'tier-good' },
+        { name: 'Excellent', min: 44, max: 49, color: 'rgba(52, 211, 153, 0.06)', text: '#6ee7b7', cls: 'tier-excellent' },
+        { name: 'Superior', min: 49, max: 85, color: 'rgba(167, 139, 250, 0.07)', text: '#c4b5fd', cls: 'tier-superior' },
+      ];
+    }
+
+    function classifyVo2(vo2, age) {
+      const bands = getFitnessBands(age);
+      for (const b of bands) {
+        if (vo2 < b.max) return b;
+      }
+      return bands[bands.length - 1];
+    }
+
+    // Time-window rolling average over irregular dates
+    function rollingWindowAvg(points, windowDays) {
+      const winMs = windowDays * 86400000;
+      const out = [];
+      let left = 0;
+      let sum = 0;
+      for (let i = 0; i < points.length; i++) {
+        const [ts, val] = points[i];
+        sum += val;
+        while (left < i && ts - points[left][0] > winMs) {
+          sum -= points[left][1];
+          left++;
+        }
+        const count = i - left + 1;
+        out.push([ts, +(sum / count).toFixed(2)]);
+      }
+      return out;
+    }
+
+    function pearsonR(pairs) {
+      const n = pairs.length;
+      if (n < 5) return null;
+      let sx = 0, sy = 0;
+      for (const [x, y] of pairs) { sx += x; sy += y; }
+      const mx = sx / n, my = sy / n;
+      let num = 0, dx2 = 0, dy2 = 0;
+      for (const [x, y] of pairs) {
+        const dx = x - mx, dy = y - my;
+        num += dx * dy;
+        dx2 += dx * dx;
+        dy2 += dy * dy;
+      }
+      const den = Math.sqrt(dx2 * dy2);
+      if (den === 0) return null;
+      return num / den;
+    }
+
+    function linearSlopePerYear(points) {
+      if (points.length < 3) return null;
+      const t0 = points[0][0];
+      const msPerYear = 365.25 * 86400000;
+      let sx = 0, sy = 0;
+      for (const [ts, y] of points) {
+        sx += (ts - t0) / msPerYear;
+        sy += y;
+      }
+      const n = points.length;
+      const mx = sx / n, my = sy / n;
+      let num = 0, den = 0;
+      for (const [ts, y] of points) {
+        const x = (ts - t0) / msPerYear;
+        num += (x - mx) * (y - my);
+        den += (x - mx) * (x - mx);
+      }
+      if (den < 1e-6) return null;
+      return num / den;
+    }
+
+    function getCategoryReadings() {
+      if (!payload) return [];
+      return payload.readings.filter(r => r.category === activeCat && r.vo2 != null);
+    }
+
+    function getVisibleReadings(allRecs) {
+      if (!zoomStartTs || !zoomEndTs) return allRecs;
+      return allRecs.filter(r => {
+        const t = tsOf(r.date);
+        return t >= zoomStartTs && t <= zoomEndTs;
+      });
+    }
+
+    function updateKPIs() {
+      const allRecs = getCategoryReadings();
+      if (!allRecs.length) return;
+      const vis = getVisibleReadings(allRecs);
+      const recs = vis.length ? vis : allRecs;
+
+      const latest = allRecs[allRecs.length - 1];
+      const allMean = allRecs.reduce((a, r) => a + r.vo2, 0) / allRecs.length;
+      const deltaMean = latest.vo2 - allMean;
+      const age = payload.fitnessAge ? payload.fitnessAge.chronologicalAge : 35;
+      const tier = classifyVo2(latest.vo2, age);
+
+      document.getElementById('kpiLatest').textContent = latest.vo2.toFixed(1);
+      document.getElementById('kpiTierBadge').innerHTML = `<span class="tier-pill ${tier.cls}">${tier.name}</span>`;
+      const sign = deltaMean >= 0 ? '+' : '';
+      document.getElementById('kpiLatestSub').textContent =
+        `${fmtDate(latest.date)} · ${sign}${deltaMean.toFixed(2)} vs 5Y avg (${allMean.toFixed(2)})`;
+
+      // Window range & slope
+      let minR = recs[0], maxR = recs[0];
+      for (const r of recs) {
+        if (r.vo2 < minR.vo2) minR = r;
+        if (r.vo2 > maxR.vo2) maxR = r;
+      }
+      const pts = recs.map(r => [tsOf(r.date), r.vo2]);
+      const slope = linearSlopePerYear(pts);
+      document.getElementById('kpiRange').textContent = `${minR.vo2.toFixed(1)} → ${maxR.vo2.toFixed(1)}`;
+      document.getElementById('kpiCountBadge').textContent = `${recs.length} readings`;
+      const slopeStr = slope != null ? `${slope >= 0 ? '+' : ''}${slope.toFixed(2)} / yr` : 'stable';
+      document.getElementById('kpiRangeSub').textContent =
+        `Peak ${maxR.vo2.toFixed(1)} on ${fmtDate(maxR.date)} · Trend ${slopeStr}`;
+
+      // Fitness Age
+      const fa = payload.fitnessAge;
+      if (fa && fa.fitnessAge != null) {
+        document.getElementById('kpiFa').textContent = fa.fitnessAge.toFixed(1);
+        const gap = fa.chronologicalAge != null ? (fa.fitnessAge - fa.chronologicalAge) : null;
+        document.getElementById('kpiFaGap').textContent = gap != null
+          ? `${gap <= 0 ? '' : '+'}${gap.toFixed(1)} yrs vs age`
+          : '';
+        const achStr = fa.achievableAge != null ? `Achievable: ${fa.achievableAge.toFixed(1)} yrs` : '';
+        const chronoStr = fa.chronologicalAge != null ? `Chronological: ${Math.round(fa.chronologicalAge)} yrs` : '';
+        document.getElementById('kpiFaSub').textContent = [chronoStr, achStr].filter(Boolean).join(' · ');
+      } else {
+        document.getElementById('kpiFa').textContent = '--';
+        document.getElementById('kpiFaGap').textContent = '';
+        document.getElementById('kpiFaSub').textContent = 'Not returned by Garmin';
+      }
+
+      // Strongest driver correlation in visible window
+      const metrics = [
+        { key: 'ctl', label: 'Training Load (CTL)' },
+        { key: 'rhr30d', label: 'Resting HR (30d)' },
+        { key: 'hrv30d', label: 'Overnight HRV (30d)' },
+        { key: 'runEff', label: 'Run Efficiency' },
+      ];
+      let best = null;
+      let activeR = null;
+      for (const m of metrics) {
+        const pairs = recs
+          .filter(r => r[m.key] != null && r.vo2 != null)
+          .map(r => [r[m.key], r.vo2]);
+        const r = pearsonR(pairs);
+        if (m.key === (driverMode === 'rhr' ? 'rhr30d' : driverMode === 'hrv' ? 'hrv30d' : driverMode === 'eff' ? 'runEff' : 'ctl')) {
+          activeR = { r, n: pairs.length };
+        }
+        if (r != null && (!best || Math.abs(r) > Math.abs(best.r))) {
+          best = { ...m, r, n: pairs.length };
+        }
+      }
+
+      if (best) {
+        document.getElementById('kpiDriver').textContent = best.label;
+        document.getElementById('kpiCorrBadge').textContent = `r = ${best.r >= 0 ? '+' : ''}${best.r.toFixed(2)}`;
+        const dir = best.r >= 0 ? 'Positive' : 'Inverse';
+        document.getElementById('kpiDriverSub').textContent = `${dir} link across ${best.n} paired days in window`;
+      } else {
+        document.getElementById('kpiDriver').textContent = 'Need ≥5 pts';
+        document.getElementById('kpiCorrBadge').textContent = '';
+        document.getElementById('kpiDriverSub').textContent = 'Widen zoom range to compute correlations';
+      }
+
+      const pill = document.getElementById('driverCorrPill');
+      if (activeR && activeR.r != null) {
+        pill.textContent = `Window r = ${activeR.r >= 0 ? '+' : ''}${activeR.r.toFixed(2)} (n=${activeR.n})`;
+      } else {
+        pill.textContent = 'Window r = --';
+      }
+
+      // Hero span pill
+      if (zoomStartTs && zoomEndTs) {
+        document.getElementById('heroSpanPill').textContent = `${fmtShortDate(zoomStartTs)} → ${fmtShortDate(zoomEndTs)}`;
+      }
+    }
+
+    function renderHeroCharts(preserveZoom = false) {
+      const recs = getCategoryReadings();
+      if (!recs.length) return;
+
+      const rawPts = recs.map(r => [tsOf(r.date), r.vo2]);
+      const roll30 = rollingWindowAvg(rawPts, 30);
+      const roll90 = rollingWindowAvg(rawPts, 90);
+
+      let minV = Infinity, maxV = -Infinity;
+      let peakPt = rawPts[0];
+      for (const p of rawPts) {
+        if (p[1] < minV) minV = p[1];
+        if (p[1] > maxV) { maxV = p[1]; peakPt = p; }
+      }
+      const yMin = Math.floor(minV - 1.5);
+      const yMax = Math.ceil(maxV + 1.5);
+
+      const minTs = rawPts[0][0];
+      const maxTs = rawPts[rawPts.length - 1][0];
+      if (!preserveZoom || zoomStartTs == null || zoomEndTs == null) {
+        zoomStartTs = minTs;
+        zoomEndTs = maxTs;
+      }
+
+      const age = payload.fitnessAge ? payload.fitnessAge.chronologicalAge : 35;
+      const bands = getFitnessBands(age);
+      const markAreas = showBands
+        ? bands
+            .filter(b => b.max > yMin && b.min < yMax)
+            .map(b => [
+              {
+                name: b.name,
+                yAxis: Math.max(b.min, yMin),
+                itemStyle: { color: b.color },
+                label: {
+                  show: true,
+                  position: 'insideTopRight',
+                  color: b.text,
+                  opacity: 0.75,
+                  fontSize: 10.5,
+                  fontWeight: 600,
+                  padding: [3, 8],
+                },
+              },
+              { yAxis: Math.min(b.max, yMax) },
+            ])
+        : [];
+
+      const vo2Opt = {
+        backgroundColor: 'transparent',
+        animationDuration: 350,
+        tooltip: {
+          trigger: 'axis',
+          backgroundColor: 'rgba(15, 23, 42, 0.96)',
+          borderColor: '#334155',
+          textStyle: { color: '#e5edf8', fontSize: 12 },
+          formatter(params) {
+            if (!params || !params.length) return '';
+            const ts = params[0].value[0];
+            let html = `<div style="font-weight:700;margin-bottom:4px;">${fmtDate(ts)}</div>`;
+            for (const p of params) {
+              if (p.value && p.value[1] != null) {
+                html += `<div style="display:flex;justify-content:space-between;gap:14px;">
+                  <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${p.color};margin-right:6px;"></span>${p.seriesName}</span>
+                  <strong style="font-variant-numeric:tabular-nums;">${Number(p.value[1]).toFixed(2)}</strong>
+                </div>`;
+              }
+            }
+            return html;
+          },
+        },
+        legend: {
+          top: 0,
+          left: 4,
+          textStyle: { color: '#9fb0c9', fontSize: 11.5 },
+          itemWidth: 14,
+          itemHeight: 8,
+          itemGap: 16,
+        },
+        grid: { left: 48, right: 20, top: 32, bottom: 26 },
+        xAxis: {
+          type: 'time',
+          min: minTs,
+          max: maxTs,
+          axisLine: { lineStyle: { color: '#233047' } },
+          axisLabel: { color: '#8ea0bc', fontSize: 11 },
+          splitLine: { show: false },
+        },
+        yAxis: {
+          type: 'value',
+          min: yMin,
+          max: yMax,
+          axisLine: { show: false },
+          axisLabel: { color: '#8ea0bc', fontSize: 11, formatter: v => v.toFixed(0) },
+          splitLine: { lineStyle: { color: 'rgba(35, 48, 71, 0.55)', type: 'dashed' } },
+        },
+        dataZoom: [
+          {
+            type: 'inside',
+            xAxisIndex: 0,
+            startValue: zoomStartTs,
+            endValue: zoomEndTs,
+            filterMode: 'none',
+          },
+        ],
+        series: [
+          {
+            name: 'Daily VO2 Max',
+            type: 'scatter',
+            symbolSize: 5.5,
+            itemStyle: { color: 'rgba(52, 211, 153, 0.58)' },
+            data: rawPts,
+            markArea: { silent: true, data: markAreas },
+            markPoint: {
+              symbol: 'pin',
+              symbolSize: 38,
+              itemStyle: { color: '#a78bfa' },
+              label: {
+                color: '#0b0f17',
+                fontWeight: 700,
+                fontSize: 10,
+                formatter: () => peakPt[1].toFixed(1),
+              },
+              data: [{ name: 'All-Time Peak', coord: peakPt }],
+            },
+          },
+          {
+            name: '30d Trend',
+            type: 'line',
+            smooth: 0.25,
+            showSymbol: false,
+            itemStyle: { color: '#38bdf8' },
+            lineStyle: { color: '#38bdf8', width: 2.5 },
+            areaStyle: {
+              color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                { offset: 0, color: 'rgba(56, 189, 248, 0.20)' },
+                { offset: 1, color: 'rgba(56, 189, 248, 0.01)' },
+              ]),
+            },
+            data: roll30,
+          },
+          {
+            name: '90d Macro',
+            type: 'line',
+            smooth: 0.3,
+            showSymbol: false,
+            itemStyle: { color: '#fbbf24' },
+            lineStyle: { color: '#fbbf24', width: 2, type: 'dashed' },
+            data: roll90,
+          },
+        ],
+      };
+
+      vo2Chart.setOption(vo2Opt, true);
+
+      // Chart 2: Physiological Driver overlay
+      const ctx = payload.dailyContext || [];
+      let driverName = 'Training Load (CTL 42d)';
+      let driverColor = '#a78bfa';
+      let driverUnit = 'CTL';
+      let driverPts = [];
+      let inverseRight = false;
+      let subtitle = '42-day Chronic Training Load (CTL) vs. 30-day smoothed VO2 Max — zoom-synced with the chart above.';
+
+      if (driverMode === 'ctl') {
+        driverPts = ctx.filter(c => c.ctl != null && tsOf(c.date) >= minTs).map(c => [tsOf(c.date), c.ctl]);
+      } else if (driverMode === 'rhr') {
+        driverName = 'Resting HR (30d avg)';
+        driverColor = '#fb7185';
+        driverUnit = 'bpm';
+        inverseRight = true;
+        subtitle = '30-day Resting Heart Rate (inverted right axis so lower RHR rises alongside higher VO2 Max).';
+        driverPts = ctx.filter(c => c.rhr30d != null && tsOf(c.date) >= minTs).map(c => [tsOf(c.date), c.rhr30d]);
+      } else if (driverMode === 'hrv') {
+        driverName = 'Overnight HRV (30d avg)';
+        driverColor = '#34d399';
+        driverUnit = 'ms';
+        subtitle = '30-day Overnight HRV vs. 30-day VO2 Max — tracks autonomic recovery alongside aerobic ceiling.';
+        driverPts = ctx.filter(c => c.hrv30d != null && tsOf(c.date) >= minTs).map(c => [tsOf(c.date), c.hrv30d]);
+      } else if (driverMode === 'eff') {
+        driverName = 'Running Efficiency';
+        driverColor = '#fbbf24';
+        driverUnit = 'm/beat';
+        subtitle = 'Per-run Aerobic Efficiency (meters covered per heartbeat, 30d smoothed) vs. VO2 Max.';
+        const rawEff = ctx.filter(c => c.runEff != null && tsOf(c.date) >= minTs).map(c => [tsOf(c.date), c.runEff]);
+        driverPts = rollingWindowAvg(rawEff, 30);
+      }
+      document.getElementById('driverSubtitle').textContent = subtitle;
+
+      const driverOpt = {
+        backgroundColor: 'transparent',
+        animationDuration: 300,
+        tooltip: {
+          trigger: 'axis',
+          backgroundColor: 'rgba(15, 23, 42, 0.96)',
+          borderColor: '#334155',
+          textStyle: { color: '#e5edf8', fontSize: 12 },
+          formatter(params) {
+            if (!params || !params.length) return '';
+            const ts = params[0].value[0];
+            let html = `<div style="font-weight:700;margin-bottom:4px;">${fmtDate(ts)}</div>`;
+            for (const p of params) {
+              if (p.value && p.value[1] != null) {
+                const u = p.seriesIndex === 0 ? 'mL/kg/min' : driverUnit;
+                const dec = p.seriesIndex === 1 && driverMode === 'eff' ? 3 : 1;
+                html += `<div style="display:flex;justify-content:space-between;gap:14px;">
+                  <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${p.color};margin-right:6px;"></span>${p.seriesName}</span>
+                  <strong style="font-variant-numeric:tabular-nums;">${Number(p.value[1]).toFixed(dec)} ${u}</strong>
+                </div>`;
+              }
+            }
+            return html;
+          },
+        },
+        legend: {
+          top: 0,
+          left: 4,
+          textStyle: { color: '#9fb0c9', fontSize: 11.5 },
+          itemWidth: 14,
+          itemHeight: 8,
+          itemGap: 16,
+        },
+        grid: { left: 48, right: 56, top: 48, bottom: 56 },
+        xAxis: {
+          type: 'time',
+          min: minTs,
+          max: maxTs,
+          axisLine: { lineStyle: { color: '#233047' } },
+          axisLabel: { color: '#8ea0bc', fontSize: 11 },
+          splitLine: { show: false },
+        },
+        yAxis: [
+          {
+            type: 'value',
+            name: 'VO2',
+            nameGap: 10,
+            nameTextStyle: { color: '#38bdf8', fontSize: 10.5 },
+            min: yMin,
+            max: yMax,
+            axisLabel: { color: '#8ea0bc', fontSize: 11 },
+            splitLine: { lineStyle: { color: 'rgba(35, 48, 71, 0.5)', type: 'dashed' } },
+          },
+          {
+            type: 'value',
+            name: driverUnit,
+            nameLocation: inverseRight ? 'start' : 'end',
+            nameGap: 10,
+            nameTextStyle: { color: driverColor, fontSize: 10.5 },
+            inverse: inverseRight,
+            scale: true,
+            axisLabel: { color: '#8ea0bc', fontSize: 11 },
+            splitLine: { show: false },
+          },
+        ],
+        dataZoom: [
+          {
+            type: 'inside',
+            xAxisIndex: 0,
+            startValue: zoomStartTs,
+            endValue: zoomEndTs,
+            filterMode: 'none',
+          },
+          {
+            type: 'slider',
+            xAxisIndex: 0,
+            startValue: zoomStartTs,
+            endValue: zoomEndTs,
+            height: 24,
+            bottom: 8,
+            borderColor: '#233047',
+            backgroundColor: '#0b0f17',
+            fillerColor: 'rgba(56, 189, 248, 0.16)',
+            handleStyle: { color: '#38bdf8', borderColor: '#38bdf8' },
+            textStyle: { color: '#8ea0bc', fontSize: 10.5 },
+            dataBackground: {
+              lineStyle: { color: '#38bdf8', opacity: 0.45 },
+              areaStyle: { color: '#38bdf8', opacity: 0.12 },
+            },
+          },
+        ],
+        series: [
+          {
+            name: 'VO2 Max (30d)',
+            type: 'line',
+            yAxisIndex: 0,
+            smooth: 0.25,
+            showSymbol: false,
+            itemStyle: { color: '#38bdf8' },
+            lineStyle: { color: '#38bdf8', width: 2.2 },
+            data: roll30,
+          },
+          {
+            name: driverName,
+            type: 'line',
+            yAxisIndex: 1,
+            smooth: 0.25,
+            showSymbol: false,
+            itemStyle: { color: driverColor },
+            lineStyle: { color: driverColor, width: 2.2 },
+            areaStyle: inverseRight ? { color: driverColor, opacity: 0.08, origin: 'end' } : { color: driverColor, opacity: 0.11 },
+            data: driverPts,
+          },
+        ],
+      };
+
+      driverChart.setOption(driverOpt, true);
+      updateKPIs();
+    }
+
+    function bindZoomSync() {
+      function handleZoom(sourceChart, targetChart) {
+        if (syncingZoom) return;
+        syncingZoom = true;
+        try {
+          const opt = sourceChart.getOption();
+          const dz = opt.dataZoom && opt.dataZoom[0];
+          if (dz) {
+            const xAxis = opt.xAxis && opt.xAxis[0];
+            const minTs = xAxis ? xAxis.min : null;
+            const maxTs = xAxis ? xAxis.max : null;
+            let sVal = dz.startValue;
+            let eVal = dz.endValue;
+            if ((sVal == null || eVal == null) && minTs != null && maxTs != null) {
+              sVal = minTs + ((dz.start || 0) / 100) * (maxTs - minTs);
+              eVal = minTs + ((dz.end || 100) / 100) * (maxTs - minTs);
+            }
+            if (sVal != null && eVal != null) {
+              zoomStartTs = sVal;
+              zoomEndTs = eVal;
+              targetChart.dispatchAction({
+                type: 'dataZoom',
+                startValue: sVal,
+                endValue: eVal,
+              });
+              updateKPIs();
+            }
+          }
+        } finally {
+          syncingZoom = false;
+        }
+      }
+
+      vo2Chart.on('datazoom', () => handleZoom(vo2Chart, driverChart));
+      driverChart.on('datazoom', () => handleZoom(driverChart, vo2Chart));
+    }
+
+    function renderSeasonalChart() {
+      const recs = getCategoryReadings();
+      if (!recs.length) return;
+
+      const byYearMonth = {};
+      const yearsSet = new Set();
+      for (const r of recs) {
+        const y = r.date.slice(0, 4);
+        const m = parseInt(r.date.slice(5, 7), 10) - 1;
+        yearsSet.add(y);
+        if (!byYearMonth[y]) byYearMonth[y] = Array.from({ length: 12 }, () => []);
+        byYearMonth[y][m].push(r.vo2);
+      }
+
+      const years = Array.from(yearsSet).sort();
+      const latestYear = years[years.length - 1];
+      let minV = Infinity, maxV = -Infinity;
+
+      const series = years.map((y, idx) => {
+        const isLatest = y === latestYear;
+        const color = isLatest ? '#34d399' : YEAR_PALETTE[idx % (YEAR_PALETTE.length - 1)];
+        const data = byYearMonth[y].map(arr => {
+          if (!arr.length) return null;
+          const avg = +(arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(2);
+          if (avg < minV) minV = avg;
+          if (avg > maxV) maxV = avg;
+          return avg;
+        });
+        return {
+          name: y,
+          type: 'line',
+          smooth: 0.25,
+          connectNulls: true,
+          symbol: 'circle',
+          symbolSize: isLatest ? 7 : 4.5,
+          itemStyle: { color },
+          lineStyle: { color, width: isLatest ? 3 : 1.7, opacity: isLatest ? 1 : 0.78 },
+          z: isLatest ? 10 : 3,
+          data,
+        };
+      });
+
+      seasonalChart.setOption({
+        backgroundColor: 'transparent',
+        tooltip: {
+          trigger: 'axis',
+          backgroundColor: 'rgba(15, 23, 42, 0.96)',
+          borderColor: '#334155',
+          textStyle: { color: '#e5edf8', fontSize: 12 },
+        },
+        legend: {
+          top: 0,
+          left: 4,
+          textStyle: { color: '#9fb0c9', fontSize: 11 },
+          itemWidth: 12,
+          itemHeight: 8,
+        },
+        grid: { left: 44, right: 16, top: 34, bottom: 26 },
+        xAxis: {
+          type: 'category',
+          data: MONTH_NAMES,
+          axisLine: { lineStyle: { color: '#233047' } },
+          axisLabel: { color: '#8ea0bc', fontSize: 11 },
+        },
+        yAxis: {
+          type: 'value',
+          min: isFinite(minV) ? Math.floor(minV - 0.8) : undefined,
+          max: isFinite(maxV) ? Math.ceil(maxV + 0.8) : undefined,
+          axisLabel: { color: '#8ea0bc', fontSize: 11 },
+          splitLine: { lineStyle: { color: 'rgba(35, 48, 71, 0.5)', type: 'dashed' } },
+        },
+        series,
+      }, true);
+    }
+
+    function renderVelocityChart() {
+      const mv = (payload && payload.monthlyVelocity) || [];
+      if (!mv.length) return;
+
+      const months = mv.map(m => m.month);
+      const deltas = mv.map(m => ({
+        value: m.delta,
+        itemStyle: {
+          color: m.delta >= 0 ? 'rgba(52, 211, 153, 0.78)' : 'rgba(251, 113, 133, 0.78)',
+          borderRadius: m.delta >= 0 ? [3, 3, 0, 0] : [0, 0, 3, 3],
+        },
+      }));
+
+      const metaMap = {
+        miles: { label: 'Monthly Miles', unit: 'mi', color: '#38bdf8' },
+        hours: { label: 'Monthly Hours', unit: 'hrs', color: '#a78bfa' },
+        load: { label: 'Monthly Load', unit: 'load', color: '#fbbf24' },
+        hardPct: { label: 'Z4–5 Share', unit: '%', color: '#fb923c' },
+      };
+      const meta = metaMap[doseMode];
+      const doseVals = mv.map(m => m[doseMode]);
+
+      velocityChart.setOption({
+        backgroundColor: 'transparent',
+        tooltip: {
+          trigger: 'axis',
+          backgroundColor: 'rgba(15, 23, 42, 0.96)',
+          borderColor: '#334155',
+          textStyle: { color: '#e5edf8', fontSize: 12 },
+          formatter(params) {
+            if (!params || !params.length) return '';
+            const idx = params[0].dataIndex;
+            const row = mv[idx];
+            const sign = row.delta >= 0 ? '+' : '';
+            const dv = row[doseMode] != null ? `${row[doseMode]} ${meta.unit}` : '--';
+            return `<div style="font-weight:700;margin-bottom:4px;">${row.month} (${row.samples} readings)</div>
+              <div>Month Avg VO2: <strong>${row.vo2Avg.toFixed(2)}</strong></div>
+              <div>Δ vs Prev Month: <strong style="color:${row.delta >= 0 ? '#34d399' : '#fb7185'}">${sign}${row.delta.toFixed(2)}</strong></div>
+              <div>${meta.label}: <strong style="color:${meta.color}">${dv}</strong></div>`;
+          },
+        },
+        legend: {
+          top: 0,
+          left: 4,
+          textStyle: { color: '#9fb0c9', fontSize: 11 },
+          itemWidth: 12,
+          itemHeight: 8,
+        },
+        grid: { left: 46, right: 48, top: 48, bottom: 26 },
+        xAxis: {
+          type: 'category',
+          data: months,
+          axisLine: { lineStyle: { color: '#233047' } },
+          axisLabel: {
+            color: '#8ea0bc',
+            fontSize: 10.5,
+            interval: Math.max(0, Math.floor(months.length / 8)),
+          },
+        },
+        yAxis: [
+          {
+            type: 'value',
+            name: 'Δ VO2',
+            nameGap: 10,
+            nameTextStyle: { color: '#9fb0c9', fontSize: 10.5 },
+            axisLabel: { color: '#8ea0bc', fontSize: 11, formatter: v => (v > 0 ? `+${v}` : `${v}`) },
+            splitLine: { lineStyle: { color: 'rgba(35, 48, 71, 0.5)', type: 'dashed' } },
+          },
+          {
+            type: 'value',
+            name: meta.unit,
+            nameGap: 10,
+            nameTextStyle: { color: meta.color, fontSize: 10.5 },
+            axisLabel: { color: '#8ea0bc', fontSize: 11 },
+            splitLine: { show: false },
+          },
+        ],
+        series: [
+          {
+            name: 'Δ VO2 Max',
+            type: 'bar',
+            yAxisIndex: 0,
+            barMaxWidth: 12,
+            itemStyle: { color: '#34d399' },
+            data: deltas,
+          },
+          {
+            name: meta.label,
+            type: 'line',
+            yAxisIndex: 1,
+            smooth: 0.25,
+            showSymbol: false,
+            itemStyle: { color: meta.color },
+            lineStyle: { color: meta.color, width: 2.2 },
+            data: doseVals,
+          },
+        ],
+      }, true);
+    }
+
+    function renderVdotSection() {
+      const recs = getCategoryReadings();
+      if (!recs.length) return;
+      const latest = recs[recs.length - 1].vo2;
+      let minV = recs[0].vo2, maxV = recs[0].vo2;
+      for (const r of recs) {
+        if (r.vo2 < minV) minV = r.vo2;
+        if (r.vo2 > maxV) maxV = r.vo2;
+      }
+
+      const races = [
+        { name: '5K', meters: 5000 },
+        { name: '10K', meters: 10000 },
+        { name: 'Half Marathon', meters: 21097.5 },
+        { name: 'Marathon', meters: 42195 },
+      ];
+
+      const tbody = document.querySelector('#vdotTable tbody');
+      tbody.innerHTML = '';
+
+      const lowMins = [];
+      const latMins = [];
+      const peakMins = [];
+
+      for (const rc of races) {
+        const sLow = predictRaceSec(minV, rc.meters);
+        const sLat = predictRaceSec(latest, rc.meters);
+        const sPeak = predictRaceSec(maxV, rc.meters);
+        const gainSec = sLow - sPeak;
+
+        lowMins.push(+(sLow / 60).toFixed(1));
+        latMins.push(+(sLat / 60).toFixed(1));
+        peakMins.push(+(sPeak / 60).toFixed(1));
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="vdot-dist">${rc.name}</td>
+          <td>${fmtDurationSec(sLow)}<span class="vdot-pace">${fmtPacePerMile(sLow, rc.meters)}</span></td>
+          <td style="color:#38bdf8;font-weight:700;">${fmtDurationSec(sLat)}<span class="vdot-pace">${fmtPacePerMile(sLat, rc.meters)}</span></td>
+          <td style="color:#34d399;font-weight:700;">${fmtDurationSec(sPeak)}<span class="vdot-pace">${fmtPacePerMile(sPeak, rc.meters)}</span></td>
+          <td class="vdot-gain">−${fmtDurationSec(gainSec)}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+
+      // Pace comparison bar chart (min/mi across distances for Low vs Latest vs Peak)
+      const paceLow = races.map(rc => +((predictRaceSec(minV, rc.meters) / (rc.meters / 1609.344)) / 60).toFixed(2));
+      const paceLat = races.map(rc => +((predictRaceSec(latest, rc.meters) / (rc.meters / 1609.344)) / 60).toFixed(2));
+      const pacePeak = races.map(rc => +((predictRaceSec(maxV, rc.meters) / (rc.meters / 1609.344)) / 60).toFixed(2));
+
+      vdotChart.setOption({
+        backgroundColor: 'transparent',
+        tooltip: {
+          trigger: 'axis',
+          axisPointer: { type: 'shadow' },
+          backgroundColor: 'rgba(15, 23, 42, 0.96)',
+          borderColor: '#334155',
+          textStyle: { color: '#e5edf8', fontSize: 12 },
+          formatter(params) {
+            if (!params || !params.length) return '';
+            let html = `<div style="font-weight:700;margin-bottom:4px;">${params[0].axisValue} Aerobic Pace</div>`;
+            for (const p of params) {
+              const sec = Math.round(p.value * 60);
+              const m = Math.floor(sec / 60), s = sec % 60;
+              html += `<div><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${p.color};margin-right:6px;"></span>${p.seriesName}: <strong>${m}:${String(s).padStart(2, '0')}/mi</strong></div>`;
+            }
+            return html;
+          },
+        },
+        legend: {
+          top: 0,
+          left: 4,
+          textStyle: { color: '#9fb0c9', fontSize: 11 },
+          itemWidth: 10,
+          itemHeight: 8,
+        },
+        grid: { left: 48, right: 14, top: 30, bottom: 24 },
+        xAxis: {
+          type: 'category',
+          data: races.map(r => r.name),
+          axisLine: { lineStyle: { color: '#233047' } },
+          axisLabel: { color: '#8ea0bc', fontSize: 11 },
+        },
+        yAxis: {
+          type: 'value',
+          min: Math.floor(Math.min(...pacePeak) - 0.5),
+          axisLabel: {
+            color: '#8ea0bc',
+            fontSize: 10.5,
+            formatter: v => {
+              const sec = Math.round(v * 60);
+              return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+            },
+          },
+          splitLine: { lineStyle: { color: 'rgba(35, 48, 71, 0.5)', type: 'dashed' } },
+        },
+        series: [
+          { name: `5Y Low (${minV.toFixed(1)})`, type: 'bar', barMaxWidth: 18, itemStyle: { color: '#64748b', borderRadius: [3, 3, 0, 0] }, data: paceLow },
+          { name: `Latest (${latest.toFixed(1)})`, type: 'bar', barMaxWidth: 18, itemStyle: { color: '#38bdf8', borderRadius: [3, 3, 0, 0] }, data: paceLat },
+          { name: `Peak (${maxV.toFixed(1)})`, type: 'bar', barMaxWidth: 18, itemStyle: { color: '#34d399', borderRadius: [3, 3, 0, 0] }, data: pacePeak },
+        ],
+      }, true);
+    }
+
+    function renderFitnessAgeSection() {
+      const container = document.getElementById('faBody');
+      const fa = payload && payload.fitnessAge;
+      if (!fa || fa.fitnessAge == null) {
+        container.innerHTML = `<div class="empty-state">No Garmin Fitness Age snapshot in SQLite yet. Click <strong>Sync New</strong> to pull it from Garmin Connect.</div>`;
+        return;
+      }
+
+      const chrono = fa.chronologicalAge || fa.fitnessAge;
+      const cur = fa.fitnessAge;
+      const ach = fa.achievableAge != null ? fa.achievableAge : cur;
+      const minScale = Math.floor(Math.min(ach, cur, chrono) - 3);
+      const maxScale = Math.ceil(Math.max(ach, cur, chrono) + 3);
+      const span = Math.max(1, maxScale - minScale);
+      const pct = v => Math.max(0, Math.min(100, ((v - minScale) / span) * 100));
+
+      const gap = chrono - cur;
+      const gapText = gap >= 0 ? `${gap.toFixed(1)} years younger than chronological age` : `${Math.abs(gap).toFixed(1)} years above chronological age`;
+      const comps = fa.components || {};
+
+      document.getElementById('faSubHead').textContent =
+        `As of ${fmtDate(fa.date)} · ${gapText}. Achievable floor: ${ach.toFixed(1)} yrs.`;
+
+      const compCards = [];
+
+      if (comps.rhr) {
+        const c = comps.rhr;
+        const hasTarget = c.targetValue != null;
+        compCards.push(`
+          <div class="fa-comp">
+            <div class="fa-comp-head">
+              <span>Resting Heart Rate</span>
+              <span class="${c.priority ? 'fa-priority' : 'fa-good'}">${c.priority ? `Priority #${c.priority}` : 'On Target'}</span>
+            </div>
+            <div class="fa-comp-val">${c.value != null ? Math.round(c.value) : '--'} <span class="kpi-unit">bpm</span></div>
+            <div class="fa-comp-note">${hasTarget ? `Target: ${c.targetValue} bpm → ${c.potentialAge ? c.potentialAge.toFixed(1) + ' yrs' : ''}` : 'Strong cardiovascular efficiency contributing to lower Fitness Age.'}</div>
+          </div>
+        `);
+      }
+
+      if (comps.vigorousDaysAvg) {
+        const c = comps.vigorousDaysAvg;
+        compCards.push(`
+          <div class="fa-comp">
+            <div class="fa-comp-head">
+              <span>Vigorous Days / Wk</span>
+              <span class="${c.priority ? 'fa-priority' : 'fa-good'}">${c.priority ? `Priority #${c.priority}` : 'On Target'}</span>
+            </div>
+            <div class="fa-comp-val">${c.value != null ? Number(c.value).toFixed(1) : '--'} <span class="kpi-unit">days/wk</span></div>
+            <div class="fa-comp-note">${c.numOfWeeksForIm ? `${c.numOfWeeksForIm}-week rolling average` : 'Weekly vigorous activity frequency'}${c.targetValue != null ? ` · Target ${c.targetValue}` : ''}</div>
+          </div>
+        `);
+      }
+
+      if (comps.vigorousMinutesAvg) {
+        const c = comps.vigorousMinutesAvg;
+        compCards.push(`
+          <div class="fa-comp">
+            <div class="fa-comp-head">
+              <span>Vigorous Minutes / Wk</span>
+              <span class="${c.priority ? 'fa-priority' : 'fa-good'}">${c.priority ? `Priority #${c.priority}` : 'On Target'}</span>
+            </div>
+            <div class="fa-comp-val">${c.value != null ? Number(c.value).toFixed(0) : '--'} <span class="kpi-unit">min/wk</span></div>
+            <div class="fa-comp-note">${c.numOfWeeksForIm ? `${c.numOfWeeksForIm}-week rolling average` : 'Weekly vigorous minutes'}${c.targetValue != null ? ` · Target ${c.targetValue} min` : ' · Exceeds 75 min/wk vigorous guideline'}</div>
+          </div>
+        `);
+      }
+
+      if (comps.bmi || comps.bodyFat) {
+        const isFat = !comps.bmi && !!comps.bodyFat;
+        const c = comps.bmi || comps.bodyFat;
+        const label = isFat ? 'Body Fat %' : 'BMI';
+        const unit = isFat ? '%' : 'kg/m²';
+        const potStr = c.potentialAge != null ? `Unlocks ${c.potentialAge.toFixed(1)} yrs` : '';
+        const tgtStr = c.targetValue != null ? `Target ${Number(c.targetValue).toFixed(1)}` : '';
+        const dateStr = c.lastMeasurementDate ? `Measured ${fmtDate(c.lastMeasurementDate)}` : '';
+        compCards.push(`
+          <div class="fa-comp">
+            <div class="fa-comp-head">
+              <span>${label}</span>
+              <span class="${c.priority ? 'fa-priority' : 'fa-good'}">${c.priority ? `Top Lever #${c.priority}` : 'On Target'}</span>
+            </div>
+            <div class="fa-comp-val">${c.value != null ? Number(c.value).toFixed(1) : '--'} <span class="kpi-unit">${unit}</span></div>
+            <div class="fa-comp-note">${[tgtStr, potStr, dateStr].filter(Boolean).join(' · ') || 'Body composition input to Fitness Age.'}</div>
+          </div>
+        `);
+      }
+
+      const leftFill = Math.min(pct(ach), pct(cur));
+      const rightFill = Math.max(pct(chrono), pct(cur));
+
+      container.innerHTML = `
+        <div class="fa-hero">
+          <div class="fa-big">
+            <span class="fa-num">${cur.toFixed(1)}</span>
+            <div>
+              <div style="font-size:12px;font-weight:700;color:var(--text);">Fitness Age</div>
+              <div style="font-size:11px;color:var(--muted);">vs ${Math.round(chrono)} chronological</div>
+            </div>
+          </div>
+          <div class="fa-track-wrap">
+            <div class="fa-track-labels">
+              <span style="color:#34d399;">Achievable ${ach.toFixed(1)}</span>
+              <span style="color:#38bdf8;">Current ${cur.toFixed(1)}</span>
+              <span style="color:#94a3b8;">Age ${Math.round(chrono)}</span>
+            </div>
+            <div class="fa-track">
+              <div class="fa-track-fill" style="left:${leftFill}%;width:${Math.max(2, rightFill - leftFill)}%;"></div>
+              <div class="fa-marker" style="left:${pct(ach)}%;background:#34d399;" title="Achievable: ${ach.toFixed(1)} yrs"></div>
+              <div class="fa-marker" style="left:${pct(cur)}%;background:#38bdf8;" title="Current Fitness Age: ${cur.toFixed(1)} yrs"></div>
+              <div class="fa-marker" style="left:${pct(chrono)}%;background:#94a3b8;" title="Chronological Age: ${Math.round(chrono)} yrs"></div>
+            </div>
+          </div>
+        </div>
+        <div class="fa-components">
+          ${compCards.join('')}
+        </div>
+      `;
+    }
+
+    function applyRangePreset(range) {
+      currentRange = range;
+      document.querySelectorAll('#presetGroup .btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.range === range);
+      });
+      const recs = getCategoryReadings();
+      if (!recs.length) return;
+      const minTs = tsOf(recs[0].date);
+      const maxTs = tsOf(recs[recs.length - 1].date);
+      if (range === 'all') {
+        zoomStartTs = minTs;
+        zoomEndTs = maxTs;
+      } else {
+        const days = parseInt(range, 10);
+        zoomEndTs = maxTs;
+        zoomStartTs = Math.max(minTs, maxTs - days * 86400000);
+      }
+      renderHeroCharts(true);
+    }
+
+    function populateCategories() {
+      const cats = (payload && payload.summary && payload.summary.categories) || ['generic'];
+      const sel = document.getElementById('catSelect');
+      if (cats.length > 1) {
+        const labels = { generic: 'Running / General', cycling: 'Cycling VO2 Max', rowing: 'Rowing VO2 Max' };
+        sel.innerHTML = cats.map(c => `<option value="${c}">${labels[c] || c}</option>`).join('');
+        sel.style.display = 'inline-block';
+        if (!cats.includes(activeCat)) activeCat = cats[0];
+        sel.value = activeCat;
+      } else {
+        sel.style.display = 'none';
+        activeCat = cats[0] || 'generic';
+      }
+    }
+
+    async function loadData(preserveZoom = false) {
+      const res = await fetch('/api/vo2max');
+      if (!res.ok) throw new Error('Failed to load /api/vo2max');
+      payload = await res.json();
+
+      const stats = payload.dbStats || {};
+      const sum = payload.summary || {};
+      const badge = document.getElementById('dbBadge');
+      badge.innerHTML = `<span class="dot"></span>SQLite · ${sum.totalReadings || 0} VO2 readings (${(sum.firstDate || '').slice(0, 4)}–${(sum.lastDate || '').slice(0, 4)})`;
+
+      populateCategories();
+      renderHeroCharts(preserveZoom);
+      renderSeasonalChart();
+      renderVelocityChart();
+      renderVdotSection();
+      renderFitnessAgeSection();
+    }
+
+    async function triggerSync(force = false) {
+      const badge = document.getElementById('syncBadge');
+      badge.className = 'badge syncing';
+      badge.innerHTML = `<span class="dot"></span>Syncing…`;
+      try {
+        const res = await fetch('/api/sync' + (force ? '?force=1' : ''), { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok || data.error) {
+          badge.className = 'badge';
+          badge.innerHTML = `<span class="dot"></span>Sync error`;
+          return;
+        }
+        if (data.skipped) {
+          badge.className = 'badge ok';
+          badge.innerHTML = `<span class="dot"></span>Up to date`;
+        } else {
+          const added = data.vo2Upserted || 0;
+          badge.className = 'badge ok';
+          badge.innerHTML = `<span class="dot"></span>Synced (${added} VO2)`;
+          await loadData(true);
+        }
+      } catch (e) {
+        badge.className = 'badge';
+        badge.innerHTML = `<span class="dot"></span>Offline`;
+      }
+    }
+
+    // Event bindings
+    document.getElementById('presetGroup').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-range]');
+      if (btn) applyRangePreset(btn.dataset.range);
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => applyRangePreset('all'));
+    document.getElementById('syncBtn').addEventListener('click', () => triggerSync(true));
+
+    document.getElementById('catSelect').addEventListener('change', e => {
+      activeCat = e.target.value;
+      renderHeroCharts(false);
+      renderSeasonalChart();
+      renderVdotSection();
+    });
+
+    document.getElementById('zoneToggle').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-zones]');
+      if (!btn) return;
+      showBands = btn.dataset.zones === 'on';
+      document.querySelectorAll('#zoneToggle .pill-tab').forEach(b => b.classList.toggle('active', b === btn));
+      renderHeroCharts(true);
+    });
+
+    document.getElementById('driverTabs').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-mode]');
+      if (!btn) return;
+      driverMode = btn.dataset.mode;
+      document.querySelectorAll('#driverTabs .pill-tab').forEach(b => b.classList.toggle('active', b === btn));
+      renderHeroCharts(true);
+    });
+
+    document.getElementById('doseTabs').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-dose]');
+      if (!btn) return;
+      doseMode = btn.dataset.dose;
+      document.querySelectorAll('#doseTabs .pill-tab').forEach(b => b.classList.toggle('active', b === btn));
+      renderVelocityChart();
+    });
+
+    window.addEventListener('resize', () => {
+      vo2Chart.resize();
+      driverChart.resize();
+      seasonalChart.resize();
+      velocityChart.resize();
+      vdotChart.resize();
+    });
+
+    bindZoomSync();
+    loadData(false).then(() => {
+      // Non-blocking background sync on page open (respects 60s server cooldown)
+      triggerSync(false);
+    });
+  </script>
+</body>
+</html>

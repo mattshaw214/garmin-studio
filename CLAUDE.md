@@ -1,6 +1,6 @@
 # CLAUDE.md — Setup Guide for AI Coding Agents
 
-This repository is **Garmin Studio**, a zero-dependency local Python + SQLite web app that pulls up to 5 years of personal data from the official **Garmin Connect Personal API** (read-only) and visualizes long-term trends across **RHR & HRV**, **Sleep**, and **Activities**.
+This repository is **Garmin Studio**, a zero-dependency local Python + SQLite web app that pulls up to 5 years of personal data from the official **Garmin Connect Personal API** (read-only) and visualizes long-term trends across **RHR & HRV**, **Sleep**, **Activities**, **VO2 Max**, and **Garmin Wrapped**.
 
 ## Security & Privacy Rules (MUST FOLLOW)
 
@@ -38,10 +38,12 @@ This repository is **Garmin Studio**, a zero-dependency local Python + SQLite we
    python3 server.py
    ```
    - Serves on `http://127.0.0.1:8765` (override with `PORT=8766 python3 server.py`).
-   - Open these three pages:
+   - Open these five pages:
      - `http://127.0.0.1:8765/` — **RHR & HRV** (5-year overview + zoom down to 2-minute HR and 5-minute overnight HRV)
      - `http://127.0.0.1:8765/sleep` — **Sleep Studio** (Circadian rhythm ribbon, Sleep Stress vs HRV, personal HRV dose-response curve, YoY seasonal overlay, social jetlag)
      - `http://127.0.0.1:8765/activities` — **Activities Lab** (Aerobic efficiency in meters/heartbeat, CTL/ATL/TSB training load vs HRV, HR zone polarization drift, YoY cumulative race, consistency calendar)
+     - `http://127.0.0.1:8765/vo2max` — **VO2 Max Studio** (Decimal-precision VO2 Max trajectory with ACSM bands, zoom-synced CTL/RHR/HRV/efficiency overlays, YoY seasonal fingerprint, monthly ΔVO2 velocity vs training dose, VDOT race equivalents, and Garmin Fitness Age levers)
+     - `http://127.0.0.1:8765/wrapped` — **Garmin Wrapped** (Spotify-Wrapped-style year-in-review per year + 5-Year Era, tap-through Story Mode reel, superlative awards, Most Interesting Workouts, Top Sports, Training Passport, and real-world equivalents)
 
 6. **Optional — Archive all available high-res intraday data (~4 months):**
    Garmin's Personal API only retains 2-minute HR and 5-minute HRV readings for roughly the most recent ~4 months. To back up all currently available intraday days into SQLite before they age out:
@@ -51,7 +53,7 @@ This repository is **Garmin Studio**, a zero-dependency local Python + SQLite we
 
 ## Architecture Overview
 
-- `db.py` — SQLite schema (`data/garmin.db`, WAL mode), upserts, and analytics payload builders (`daily_metrics`, `intraday_hr`, `intraday_hrv`, `intraday_days_fetched`, `sleep_sessions`, `activities`, `sync_state`).
+- `db.py` — SQLite schema (`data/garmin.db`, WAL mode), upserts, and analytics payload builders (`daily_metrics`, `intraday_hr`, `intraday_hrv`, `intraday_days_fetched`, `sleep_sessions`, `activities`, `vo2max_readings`, `fitness_age_snapshots`, `sync_state`).
 - `fetch_garmin.py` — Garmin Connect Personal API client (`ApiKey` -> 24h Bearer token cached in `.garmin_token_cache.json`), incremental & full sync, and rate-limited intraday backfill.
-- `server.py` — Multi-threaded local HTTP server serving static pages, SQLite-backed JSON endpoints (`/api/summary`, `/api/sleep`, `/api/activities`, `/api/intraday`, `/api/sync`, `/api/db-stats`). Opening any page automatically runs a non-blocking incremental sync (`POST /api/sync`) so new data is pulled and saved automatically.
-- `index.html`, `sleep.html`, `activities.html` — Interactive ECharts dashboards (zero build step, zero external CDN dependencies).
+- `server.py` — Multi-threaded local HTTP server serving static pages, SQLite-backed JSON endpoints (`/api/summary`, `/api/sleep`, `/api/activities`, `/api/vo2max`, `/api/wrapped`, `/api/intraday`, `/api/sync`, `/api/db-stats`). Opening any page automatically runs a non-blocking incremental sync (`POST /api/sync`) so new data is pulled and saved automatically.
+- `index.html`, `sleep.html`, `activities.html`, `vo2max.html`, `wrapped.html` — Interactive ECharts dashboards (zero build step, zero external CDN dependencies).
